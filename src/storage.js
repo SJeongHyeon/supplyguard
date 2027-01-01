@@ -12,11 +12,8 @@ function restoreDemo(raw){
   return value
  }
  function stamp(v,day=false){
-  const s=text(v,16)
-  requireValid(day?/^\d{4}-\d{2}-\d{2}$/.test(s):/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s))
-  const date=new Date(day?s:s+'Z')
-  requireValid(Number.isFinite(date.getTime())&&date.toISOString().startsWith(s))
-  return s
+  requireValid(validStamp(v,day))
+  return v
  }
  function revision(n){
   requireValid(Number.isSafeInteger(n)&&n>=0&&n<Number.MAX_SAFE_INTEGER)

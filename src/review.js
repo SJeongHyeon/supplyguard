@@ -25,7 +25,7 @@ function evaluateReview(o,review){
  for(const k of ['id','part','original','total']){
   if(v[k]!==o[k])faults[k]='발주서와 대조 필요'
  }
- const validDate=/^\d{4}-\d{2}-\d{2}$/.test(v.later)&&!isNaN(Date.parse(v.later))&&new Date(v.later).toISOString().startsWith(v.later)
+ const validDate=validStamp(v.later,true)
  if(!validDate||v.later<=o.original)faults.later='기존 납기 이후 날짜 필요'
  if(!faults.first&&!faults.late&&v.first+v.late!==o.total){
   faults.first=faults.late='분할 합계 불일치'

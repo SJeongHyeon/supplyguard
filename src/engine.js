@@ -56,8 +56,16 @@ function validate(result,orders){
  if(r.total!==o.total||r.first+r.late!==o.total||Math.min(r.first,r.late)<=0)errors.push('분할 수량의 합과 발주 총수량을 확인하세요. 발주량 '+fmt(o.total)+'개')
  return {errors,order:{...o,first:r.first,later:r.later}}
 }
+function validStamp(s,day=false){
+ if(typeof s!=='string')return false
+ const pattern=day?/^\d{4}-\d{2}-\d{2}$/:/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+ if(!pattern.test(s))return false
+ const date=new Date(day?s:s+'Z')
+ return Number.isFinite(date.getTime())&&date.toISOString().startsWith(s)
+}
 function issues(o){
  const bad=[]
+ if(!validStamp(o.later,true)||!['deadline','check','start','second'].every(k=>validStamp(o[k])))return ['날짜와 시간을 연·월·일, 시·분까지 정확히 입력하세요.']
  for(const key of ['stock','need','next'])if(!Number.isInteger(o[key])||o[key]<(key==='stock'?0:1)||o[key]>1000000)bad.push('재고는 0 이상, 작업 필요량은 1 이상인 정수로 입력하세요. 최대 100만 개입니다.')
  if(!o.start||!o.second||o.start<=now||o.start>=o.second||o.second.slice(0,10)>=o.later)bad.push('두 작업을 시연 기준 시점 이후, 변경 납품일 전까지 순서대로 설정하세요.')
  if(!o.deadline||!o.check||o.check.slice(0,10)<o.original||o.deadline>=o.start)bad.push('검사 시각은 입고일 이후, 협상 마감은 첫 작업 전으로 입력하세요.')

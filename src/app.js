@@ -6,10 +6,22 @@ const tabIcons=['LayoutDashboard','ScanText','Boxes','ListChecks','History']
 const key='supplyguard.demo.v1'
 let db,local=true,page=0,sel=0,filter='전체',input='',result=null,preview=null
 const blank=()=>({orders:structuredClone(seed),logs:[]})
-try{
- const raw=localStorage.getItem(key)
- db=raw===null?blank():restoreDemo(raw)
-}catch{db=blank();local=false}
+const embedded=window.self!==window.top
+let baseline,storageWarning=''
+function temporary(reason){
+ local=false
+ storageWarning=reason
+}
+if(embedded){
+ db=blank()
+ temporary('다른 화면 안에서 열린 데모는 기존 기록과 분리됩니다.')
+}else try{
+ baseline=localStorage.getItem(key)
+ db=baseline===null?blank():restoreDemo(baseline)
+}catch{
+ db=blank()
+ temporary('저장소를 읽을 수 없거나 기록 형식이 올바르지 않습니다.')
+}
 const order=()=>db.orders[sel]
 const stat=s=>`<span class="badge ${s}">${s}</span>`
 const time=t=>t.slice(5).replace('-','/').replace('T',' ')
@@ -17,9 +29,50 @@ const btn=(txt,act,ic='',cl='')=>`<button class="${cl}" data-act="${act}">${ic?i
 const go=(txt,act)=>btn(txt+icon('ArrowRight',16),act,'','plain red')
 const mark=`<svg width="34" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#dc2436" d="M18 1 34 7v12q0 11-16 20Q2 30 2 19V7Z"/><path d="M5 20h7l3-8 5 15 3-7h8" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>`
 let session=null, originalInput='', pending=null
+function checkStorage(){
+ if(baseline===undefined)return false
+ try{
+  if(localStorage.getItem(key)===baseline)return true
+  temporary('다른 탭에서 기록을 변경하거나 지웠습니다. 최신 기록은 새로고침 후 확인하세요.')
+ }catch{temporary('저장소에 접근할 수 없습니다.')}
+ return false
+}
+function storageNotice(){
+ return local||session?'':storageWarning+' 새 변경 사항은 이 탭에만 임시로 남습니다.'
+}
+function refreshNotice(){
+ const el=$('#storageNotice')
+ if(el){el.textContent=storageNotice();el.hidden=!el.textContent}
+}
+function checkOtherTab(){
+ if(local&&!checkStorage())refreshNotice()
+}
+window.addEventListener('storage',e=>{
+ if(e.key===key||e.key===null)checkOtherTab()
+})
+window.addEventListener('pageshow',checkOtherTab)
 function save(){
  if(session||!local)return
- try{localStorage.setItem(key,JSON.stringify(db))}catch{local=false}
+ try{
+  const raw=JSON.stringify(db)
+  // Do not replace a readable record with a snapshot that cannot be restored.
+  restoreDemo(raw)
+  if(!checkStorage())return
+  localStorage.setItem(key,raw)
+  baseline=raw
+ }catch{temporary('저장 공간 또는 데이터 형식 문제로 브라우저에 저장하지 못했습니다.')}
+}
+function clearRecords(){
+ if(!checkStorage())return false
+ try{
+  localStorage.removeItem(key)
+  if(localStorage.getItem(key)!==null)return false
+  baseline=null;local=true;storageWarning=''
+  return true
+ }catch{
+  temporary('브라우저에서 기록 삭제를 허용하지 않았습니다.')
+  return false
+ }
 }
 function log(action,detail,o=order()){
  db.logs.unshift({action,detail,id:o.id,when:new Date().toLocaleString('ko-KR'),rev:o.rev})
@@ -36,7 +89,7 @@ function heading(t,sub,actions=''){
 }
 function render(){
  $('#app').innerHTML=`<header class="${session?'practicing':''}"><div class="wrap bar"><button class="brand" data-act="nav0">${mark}SupplyGuard</button><nav>${tabs.map((t,i)=>btn(t,'nav'+i,tabIcons[i],i===page?'active':'')).join('')}</nav><div class="actions"><span class="demo">데모</span>${btn('시연 안내','help','CircleHelp','plain')}</div></div></header>
- <main class="wrap">${local?'':'<p class="alert">브라우저 저장소를 이용할 수 없거나 기록 형식이 올바르지 않습니다. 현재 변경은 임시로만 유지됩니다. 시연 초기화로 다시 시작할 수 있습니다.</p>'}${progress()}${[home,analysis,inventory,response,historyPage][page]()}</main>
+ <main class="wrap"><p id="storageNotice" role="alert" class="alert" ${storageNotice()?'':'hidden'}>${storageNotice()}</p>${progress()}${[home,analysis,inventory,response,historyPage][page]()}</main>
  <footer class="wrap"><span>SupplyGuard &nbsp; / &nbsp; 가상 제조 데이터 · 규칙 기반 분석 · 외부 전송 없음</span>${session?'연습용 데이터 · 저장되지 않음':btn('시연 초기화','reset','RotateCcw','plain')}</footer>`
 }
 function home(){
@@ -230,7 +283,7 @@ function live(o){
  return `<div class="row"><h2>작업별 부족량</h2>${stat(a.status)} ${reason(a)}</div><h3>${summary(o)}</h3><details><summary>검사별 1차 계산식 보기</summary>${outcome(o)}</details>
  <div class="scroll"><table><thead><tr><th>작업</th><th>필요량</th><th>누적 부족 예상</th></tr></thead><tbody>${a.ok.map((j,i)=>`<tr><td>${time(j.time)}</td><td>${fmt(j.demand)}개</td><td><b>${range(a,i)}</b></td></tr>`).join('')}</tbody></table></div>
  <p>검사 미정은 두 경우를 모두 반영합니다. 정상은 예정 시각에 통과, 지연은 두 작업 이후 통과를 가정합니다. 앞 작업의 미충족 수량은 다음 작업에 이월합니다.</p>
- ${deadlineNote(o)}<div class="row"><small>${different(o,order())?'미저장 · 저장 시 이전 초안은 보관되고 재검토가 필요합니다.':'저장된 조건 · 동일 조건은 승인 상태 유지'}</small>${different(o,order())?'':go('대응안 확인','nav3')}</div>`
+ ${deadlineNote(o)}<div class="row"><small>${different(o,order())?'미저장 · 저장 시 이전 초안은 보관되고 재검토가 필요합니다.':local?'저장된 조건 · 동일 조건은 승인 상태 유지':'임시 조건 · 새로고침하면 변경 내용이 사라집니다.'}</small>${different(o,order())?'':go('대응안 확인','nav3')}</div>`
 }
 function recommend(o){
  const a=impact(o),i=a.worst.findIndex(j=>j.gap)
@@ -248,8 +301,11 @@ function response(){
  <section><h2>생산팀 · 작업 순서 검토</h2><p>${reason(a)}</p>${outcome(o)}<h3>1차 ${range(a)}　/　2차 누적 ${range(a,1)}</h3>
  <p>${a.status==='정상'?'현재 두 작업 모두 진행할 수 있습니다.':'앞당긴 수량의 검사 완료가 어렵다면 다른 부품을 쓰는 작업을 먼저 진행할 수 있는지 확인하세요.'} 일정이 바뀌면 다시 계산하고 양 팀의 재검토가 필요합니다.</p>${deadlineNote(o)}${go('조건 변경','nav2')}</section></div>`
 }
+function historyJSON(logs){
+ return JSON.stringify(logs,['id','rev','action','detail','when'],2)
+}
 function historyPage(){
- return heading(session?'문의 초안 검토 승인 완료':'분석 이력',session?'실제 발송 없음 · 납품 일정은 확정되지 않았습니다. 연습 기록은 종료 시 사라집니다.':'이 브라우저에서 수행한 최근 80건 · 기록 시각은 기기 시간 기준',session?'':btn('이력 다운로드','export','Download'))+
+ return heading(session?'문의 초안 검토 승인 완료':'분석 이력',session?'실제 발송 없음 · 납품 일정은 확정되지 않았습니다. 연습 기록은 종료 시 사라집니다.':'이 브라우저에서 수행한 최근 80건 · 기록 시각은 기기 시간 기준',session||!local?'':btn('이력 다운로드','export','Download'))+
  `<section>${db.logs.length?db.logs.map(r=>`<div class="log"><b>${esc(r.action)}</b><span>${esc(r.id)} · v${r.rev}</span><div class="record">${esc(r.detail)}</div><small>${esc(r.when)}</small></div>`).join(''):`<div class="empty"><h3>아직 기록이 없습니다</h3>${go('첫 메일 분석하기','nav1')}</div>`}</section>`
 }
 
@@ -280,7 +336,7 @@ function update(candidate,action,detail=''){
  db.orders[sel]=next
  const split=action==='변경안 반영'?' · 지연 '+fmt(next.total-next.first)+'개':''
  log(action,(detail?detail+'\n':'')+changes(next.versions[0])+split+`\n1차 ${range(a)} → ${range(b)} · 2차 누적 ${range(a,1)} → ${range(b,1)} · ${reason(b)||'부족 없음'} · 재검토`)
- toast('변경 저장 · 대응안을 다시 검토하세요.')
+ toast(session||local?'변경 저장 · 대응안을 다시 검토하세요.':'저장 실패 · 이 탭에만 임시 반영했습니다.')
 }
 function dialog(title,body){
  const d=$('#modal')
@@ -399,13 +455,26 @@ function actOn(act,confirmed=false){
   o.draft=draft;o.state={approve:'승인',hold:'보류',draftSave:'검토 대기'}[act]
   const a=impact(o)
   log('대응 '+o.state,'1차 '+range(a)+' · 2차 누적 '+range(a,1)+' · 외부 발송 없음')
-  if(!session||act!=='approve')toast('저장했습니다. 외부 발송 없음')
+  if(!session)toast(local?'저장했습니다. 외부 발송 없음':'저장 실패 · 이 탭에만 임시 반영했습니다.')
+  else if(act!=='approve')toast('연습에만 반영했습니다. 외부 발송 없음')
  }else if(act==='export'){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db.logs,null,2)],{type:'application/json'}));a.download='SupplyGuard-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return
- }else if(act==='reset')return dialog('시연 초기화','<p>저장한 조건과 초안, 이력, 미저장 입력을 모두 지웁니다.</p>'+btn('초기화 실행','confirm','','primary'))
+  if(session||!local||!checkStorage()){
+   refreshNotice()
+   return toast('최신 기록을 확인할 수 없습니다. 새로고침 후 다시 시도하세요.')
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([historyJSON(db.logs)],{type:'application/json'}));a.download='SupplyGuard-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return
+ }else if(act==='reset')return dialog('시연 초기화',`<p>${embedded?'현재 임시 화면의 입력만 지웁니다.':'이 데모에 저장한 조건과 초안, 이력, 미저장 입력을 지웁니다. 내려받은 파일은 남습니다.'}</p>`+btn('초기화 실행','confirm','','primary'))
  else if(act==='confirm'){
-  $('#modal').close();sel=0;filter='전체';db=blank()
-  try{localStorage.removeItem(key);local=true}catch{local=false}
+  $('#modal').close()
+  if(embedded){
+   pending=null;sel=0;filter='전체';db=blank()
+   return navigate(0)
+  }
+  if(session||!clearRecords()){
+   refreshNotice()
+   return toast('기록을 지우지 못했습니다. 현재 입력을 유지합니다.')
+  }
+  pending=null;sel=0;filter='전체';db=blank()
   return navigate(0)
  }
  render()

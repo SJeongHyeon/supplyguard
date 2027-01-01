@@ -5,17 +5,19 @@ const vm=require('node:vm')
 const fs=require('node:fs')
 const html=fs.readFileSync('docs/index.html','utf8').replaceAll('\r\n','\n')
 const script=html.split('<script>')[1].split('</script>')[0]
-function demo(raw=null){
+function demo(raw=null,framed=false){
  const fields={}
  const document={
-  querySelector:k=>fields[k]??={dataset:{},setAttribute(){},focus(){},scrollIntoView(){},close(){}},
+  querySelector:k=>fields[k]??={dataset:{},setAttribute(){},focus(){},scrollIntoView(){},showModal(){},close(){}},
   addEventListener(){}
  }
  const localStorage={getItem(){return raw},setItem(k,v){raw=v},removeItem(k){assert.equal(k,'supplyguard.demo.v1');raw=null}}
- const context=vm.createContext({document,localStorage,window:{scrollTo(){},addEventListener(){}},structuredClone,setTimeout(){},clearTimeout(){}})
+ const events={}
+ const window={top:framed?{}:undefined,scrollTo(){},addEventListener(k,f){events[k]=f}}
+ const context=vm.createContext({document,localStorage,window,structuredClone,setTimeout(){},clearTimeout(){}})
  const run=s=>vm.runInContext(s,context)
  run(script)
- return {run,fields,raw:()=>raw,view:()=>fields['#app'].innerHTML}
+ return {run,fields,localStorage,events,raw:()=>raw,view:()=>fields['#app'].innerHTML}
 }
 test('빌드한 코드와 스타일 한 개씩만 허용하고 외부 연결 및 폼 전송 차단',()=>{
  const policy=html.match(/Content-Security-Policy" content="([^"]+)"/)[1]
@@ -75,4 +77,65 @@ test('일반 모드에서 승인 후 조건 변경 시 저장한 이전 버전�
  assert.equal(loaded.run('order().versions[0].draft'),'편집한 초안')
  assert.equal(loaded.run('order().versions[0].state'),'승인')
  assert.equal(loaded.run('order().state'),'검토 대기')
+})
+test('다른 탭이 초기화한 기록을 오래된 탭에서 다시 저장하지 않음',()=>{
+ const d=demo()
+ d.run("log('확인','기존 기록')")
+ d.localStorage.removeItem('supplyguard.demo.v1')
+ d.run("log('확인','이전 탭')")
+ assert.equal(d.raw(),null)
+})
+test('저장 공간이 부족하면 초안 저장 성공으로 안내하지 않음',()=>{
+ const d=demo()
+ d.localStorage.setItem=()=>{throw Error('quota')}
+ d.run("navigate(3)")
+ d.fields['#draft']={value:'임시 초안'}
+ d.run("actOn('draftSave')")
+ assert.match(d.fields['#toast'].textContent,/임시/)
+ assert.match(d.view(),/임시/)
+})
+test('삭제 실패 시 현재 작업을 유지하고 실패 원인을 안내',()=>{
+ const d=demo()
+ d.run("log('검토','보존')")
+ d.localStorage.removeItem=()=>{throw Error('access')}
+ d.run("actOn('confirm')")
+ assert.equal(d.run('db.logs.length'),1)
+ assert.match(d.fields['#toast'].textContent,/지우지 못/)
+})
+test('다른 탭의 최신 데이터를 예전 초기화 요청으로 삭제하지 않음',()=>{
+ const d=demo()
+ d.run("actOn('reset')")
+ d.localStorage.setItem('supplyguard.demo.v1','새 기록')
+ d.run("actOn('confirm')")
+ assert.equal(d.raw(),'새 기록')
+})
+test('일시가 잘못된 생산 조건은 저장 전에 거부',()=>{
+ const d=demo()
+ for(const check of ['2027-02-30T13:00','2027-01-12T24:00','2027-01-12T10:00:10']){
+  assert.ok(d.run("issues({...order(),check:'"+check+"'}).length"))
+ }
+})
+test('삽입된 데모는 일반 창의 기존 기록 조회·저장·삭제와 분리',()=>{
+ const original=demo()
+ original.run("log('확인','일반 창의 기록')")
+ const framed=demo(original.raw(),true)
+ assert.equal(framed.run('db.logs.length'),0)
+ framed.run("log('확인','임시 기록');actOn('confirm')")
+ assert.equal(framed.raw(),original.raw())
+ assert.equal(framed.run('db.logs.length'),0)
+})
+test('이력 파일은 공개한 다섯 필드만 포함하고 원문과 초안을 제외',()=>{
+ const d=demo()
+ const file=d.run("historyJSON([{id:'PO-1024',action:'검토',rev:1,detail:'수량 확인',when:'오늘',draft:'편집 중',mail:'원문',extra:'미사용'}])")
+ assert.deepEqual(Object.keys(JSON.parse(file)[0]).sort(),['action','detail','id','rev','when'])
+})
+test('다른 탭의 기록 변경을 감지하고 기존 화면 다운로드 차단',()=>{
+ const d=demo()
+ d.run("log('확인','이전 기록')")
+ d.localStorage.removeItem('supplyguard.demo.v1')
+ d.events.storage({key:'supplyguard.demo.v1'})
+ assert.equal(d.run('local'),false)
+ assert.match(d.fields['#storageNotice'].textContent,/다른 탭/)
+ d.run("actOn('export')")
+ assert.match(d.fields['#toast'].textContent,/최신 기록/)
 })
