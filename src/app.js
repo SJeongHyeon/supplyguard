@@ -6,7 +6,10 @@ const tabIcons=['LayoutDashboard','ScanText','Boxes','ListChecks','History']
 const key='supplyguard.demo.v1'
 let db,local=true,page=0,sel=0,filter='전체',input='',result=null,preview=null
 const blank=()=>({orders:structuredClone(seed),logs:[]})
-try{db=JSON.parse(localStorage.getItem(key))||blank()}catch{db=blank();local=false}
+try{
+ const raw=localStorage.getItem(key)
+ db=raw===null?blank():restoreDemo(raw)
+}catch{db=blank();local=false}
 const order=()=>db.orders[sel]
 const stat=s=>`<span class="badge ${s}">${s}</span>`
 const time=t=>t.slice(5).replace('-','/').replace('T',' ')
@@ -15,7 +18,7 @@ const go=(txt,act)=>btn(txt+icon('ArrowRight',16),act,'','plain red')
 const mark=`<svg width="34" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#dc2436" d="M18 1 34 7v12q0 11-16 20Q2 30 2 19V7Z"/><path d="M5 20h7l3-8 5 15 3-7h8" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>`
 let session=null, originalInput='', pending=null
 function save(){
- if(session)return
+ if(session||!local)return
  try{localStorage.setItem(key,JSON.stringify(db))}catch{local=false}
 }
 function log(action,detail,o=order()){
@@ -33,7 +36,7 @@ function heading(t,sub,actions=''){
 }
 function render(){
  $('#app').innerHTML=`<header class="${session?'practicing':''}"><div class="wrap bar"><button class="brand" data-act="nav0">${mark}SupplyGuard</button><nav>${tabs.map((t,i)=>btn(t,'nav'+i,tabIcons[i],i===page?'active':'')).join('')}</nav><div class="actions"><span class="demo">데모</span>${btn('시연 안내','help','CircleHelp','plain')}</div></div></header>
- <main class="wrap">${local?'':'<p class="alert">이 브라우저에서는 새로고침 시 데이터가 사라질 수 있습니다.</p>'}${progress()}${[home,analysis,inventory,response,historyPage][page]()}</main>
+ <main class="wrap">${local?'':'<p class="alert">브라우저 저장소를 이용할 수 없거나 기록 형식이 올바르지 않습니다. 현재 변경은 임시로만 유지됩니다. 시연 초기화로 다시 시작할 수 있습니다.</p>'}${progress()}${[home,analysis,inventory,response,historyPage][page]()}</main>
  <footer class="wrap"><span>SupplyGuard &nbsp; / &nbsp; 가상 제조 데이터 · 규칙 기반 분석 · 외부 전송 없음</span>${session?'연습용 데이터 · 저장되지 않음':btn('시연 초기화','reset','RotateCcw','plain')}</footer>`
 }
 function home(){
@@ -145,8 +148,8 @@ function analysis(){
  return heading('납기 변경 분석',timing(o),selectOrder())+`<div class="split even review">
  <section><div class="row"><h2>${session?'새 메일 도착 · 한빛메디컬':'협력사 메일'}</h2>${result?btn('입력으로 돌아가기','back','','plain'):''}</div>
  ${result?'<pre id="original">'+esc(input)+'</pre>':`${session?'':`<div class="chips">${['정상 예시','수량 오류','번호 누락','납기 미정'].map((x,i)=>btn(x,'sample'+i)).join('')}</div>`}
- <textarea id="mail" ${session?'readonly':''} maxlength="2600" aria-label="납기 변경 메일" spellcheck="false">${esc(input)}</textarea>
- <p>${session?'메일의 총량과 두 납품 수량의 합이 맞는지 확인해 보세요.':'가상 메일만 사용하세요. 발주 1건의 기존 날짜, 총량, 예정 입고량, 지연 수량, 변경 날짜 순서로 읽습니다.'}</p>
+ <textarea autocomplete="off" id="mail" ${session?'readonly':''} maxlength="2600" aria-label="납기 변경 메일" spellcheck="false">${esc(input)}</textarea>
+ <p>${session?'메일의 총량과 두 납품 수량의 합이 맞는지 확인해 보세요.':'가상 메일만 사용하세요. 개인정보와 실제 발주 정보는 입력하지 마세요. 발주 1건의 기존 날짜, 총량, 예정 입고량, 지연 수량, 변경 날짜 순서로 읽습니다.'}</p>
  ${btn('발주 대조 및 분석','analyze','ScanText','primary full')}`}
  <div class="note">${icon('FileText')}<div><b>발주서　${o.id} · ${o.part}</b><p>${o.original} 전량 ${fmt(o.total)}개 · ${o.name}</p></div></div>
  ${result?`<p>수정할 항목을 선택하면 원문에서 해당 부분이 강조됩니다. 원문은 그대로 유지됩니다.</p>
@@ -238,9 +241,9 @@ function recommend(o){
 function response(){
  const o=order(),a=impact(o)
  return heading('대응 관리',session?'문의 초안만 검토합니다. 실제 메일 발송은 없습니다.':'검토 및 승인 결과는 이 브라우저에만 남습니다. 메일은 발송되지 않습니다.',selectOrder())+
- `<div class="split even"><section><div class="row"><h2>구매팀 · 협력사 문의 초안</h2>${stat(o.state||'검토 대기')}</div><p>고정 문구와 계산값을 조합한 초안입니다.</p>
+ `<div class="split even"><section><div class="row"><h2>구매팀 · 협력사 문의 초안</h2>${stat(o.state||'검토 대기')}</div><p>${session?'연습용 초안입니다.':'저장한 초안과 이전 버전은 브라우저에 남습니다. 가상 정보만 입력하세요.'}</p>
  ${contactReason(o)}
- <textarea id="draft" ${session&&o.state==='승인'?'readonly':''} maxlength="1800" aria-label="담당자 메일 초안">${esc(o.draft??recommend(o))}</textarea>
+ <textarea autocomplete="off" spellcheck="false" id="draft" ${session&&o.state==='승인'?'readonly':''} maxlength="1800" aria-label="담당자 메일 초안">${esc(o.draft??recommend(o))}</textarea>
  <div class="actions">${session&&o.state==='승인'?btn('분석 이력','nav4','ArrowRight','primary'):btn('보류','hold')+btn('초안 저장','draftSave')+btn('검토 승인','approve','Check','primary')}</div>${versions(o)}${!session&&o.state==='승인'?go('분석 이력','nav4'):''}</section>
  <section><h2>생산팀 · 작업 순서 검토</h2><p>${reason(a)}</p>${outcome(o)}<h3>1차 ${range(a)}　/　2차 누적 ${range(a,1)}</h3>
  <p>${a.status==='정상'?'현재 두 작업 모두 진행할 수 있습니다.':'앞당긴 수량의 검사 완료가 어렵다면 다른 부품을 쓰는 작업을 먼저 진행할 수 있는지 확인하세요.'} 일정이 바뀌면 다시 계산하고 양 팀의 재검토가 필요합니다.</p>${deadlineNote(o)}${go('조건 변경','nav2')}</section></div>`
@@ -401,7 +404,9 @@ function actOn(act,confirmed=false){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db.logs,null,2)],{type:'application/json'}));a.download='SupplyGuard-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return
  }else if(act==='reset')return dialog('시연 초기화','<p>저장한 조건과 초안, 이력, 미저장 입력을 모두 지웁니다.</p>'+btn('초기화 실행','confirm','','primary'))
  else if(act==='confirm'){
-  $('#modal').close();sel=0;filter='전체';db=blank();save();return navigate(0)
+  $('#modal').close();sel=0;filter='전체';db=blank()
+  try{localStorage.removeItem(key);local=true}catch{local=false}
+  return navigate(0)
  }
  render()
  if(act==='case2')followAction('commit')
