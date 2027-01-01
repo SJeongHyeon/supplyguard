@@ -23,7 +23,7 @@ function log(action,detail,o=order()){
  db.logs=db.logs.slice(0,80);save()
 }
 let timer
-function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3200)}
+function toast(s){if(session&&s.startsWith('변경 저장'))return;$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3200)}
 function selectOrder(){
  if(session)return '<b>PO-1024 · 연습 중</b>'
  return `<select aria-label="발주 선택" id="order">${db.orders.map((o,i)=>`<option value="${i}" ${i===sel?'selected':''}>${o.id} · ${o.name}</option>`).join('')}</select>`
@@ -32,7 +32,7 @@ function heading(t,sub,actions=''){
  return `<div class="heading"><div><h1>${t}</h1><p>${sub}</p></div><div class="actions">${actions}</div></div>`
 }
 function render(){
- $('#app').innerHTML=`<header><div class="wrap bar"><button class="brand" data-act="nav0">${mark}SupplyGuard</button><nav>${tabs.map((t,i)=>btn(t,'nav'+i,tabIcons[i],i===page?'active':'')).join('')}</nav><div class="actions"><span class="demo">데모</span>${btn('시연 안내','help','CircleHelp','plain')}</div></div></header>
+ $('#app').innerHTML=`<header class="${session?'practicing':''}"><div class="wrap bar"><button class="brand" data-act="nav0">${mark}SupplyGuard</button><nav>${tabs.map((t,i)=>btn(t,'nav'+i,tabIcons[i],i===page?'active':'')).join('')}</nav><div class="actions"><span class="demo">데모</span>${btn('시연 안내','help','CircleHelp','plain')}</div></div></header>
  <main class="wrap">${local?'':'<p class="alert">이 브라우저에서는 새로고침 시 데이터가 사라질 수 있습니다.</p>'}${progress()}${[home,analysis,inventory,response,historyPage][page]()}</main>
  <footer class="wrap"><span>SupplyGuard &nbsp; / &nbsp; 가상 제조 데이터 · 규칙 기반 분석 · 외부 전송 없음</span>${session?'연습용 데이터 · 저장되지 않음':btn('시연 초기화','reset','RotateCcw','plain')}</footer>`
 }
@@ -93,17 +93,52 @@ function timing(o){
  (o.deadline<o.check?' · 검사 전에 협상 마감':'')
 }
 const instructions=[
- '도착한 메일의 수량을 발주서와 비교하려면 ‘발주 대조 및 분석’을 누르세요.',
- '발주 총량 옆 ‘발주서 값’을 누르세요. 협력사가 4,000개로 정정했다고 가정하고 확인란을 체크한 뒤 ‘변경안 적용’을 누르세요.',
- '아래 ‘검사 지연’을 누르고 ‘조건 저장 및 재계산’을 누르세요. 2차 누적 부족은 3,200개입니다.',
- '문의 문구를 확인하고 ‘검토 승인’을 누르세요. 실제 발송은 없습니다.'
+ '새 메일에서 ‘발주 대조 및 분석’을 누르세요.',
+ '협력사가 4,000개로 정정했습니다. ‘발주서 값’으로 고친 뒤 확인란을 체크하고 ‘변경안 적용’을 누르세요.',
+ '‘검사 지연’을 선택하고 ‘조건 저장 및 재계산’을 누른 뒤 ‘대응안 확인’으로 이동하세요.',
+ '문의 초안을 읽고 ‘검토 승인’을 누르세요. ‘분석 이력’을 확인한 뒤 ‘연습 종료’로 돌아오세요.'
 ]
 function progress(){
  if(!session&&![1,2,3].includes(page))return ''
  const step=page===1?Number(!!result):page===2?2:3
- const hint=page===4?'기록을 확인하면 연습이 끝납니다.':page===0?'새 메일을 열어 보세요.':page===2&&order().mode==='지연'&&!preview?'‘대응안 확인’을 누르세요.':page===3&&order().state==='승인'?'‘분석 이력’을 열어 승인 기록을 확인하세요.':instructions[step]
- return `<div class="track"><div class="steps">${['메일 접수','정보 검증','영향 분석','대응 승인'].map((t,i)=>`<span class="${step===i?'current':''}">${i+1} ${t}</span>`).join('')}</div>
- ${session?`<div class="row"><b>연습 · ${hint}</b>${btn('연습 종료','leave','','plain')}</div>`:''}</div>`
+ const saved=order().mode==='지연'
+ const hint=page===4?'연습 완료 · 아래 기록을 확인한 뒤 ‘연습 종료’를 누르면 원래 화면으로 돌아갑니다.':
+ page===3&&order().state==='승인'?'문의 초안 검토를 마쳤습니다. ‘분석 이력’을 누르세요.':
+ page===2?saved?'검사 지연 조건을 저장했습니다. ‘대응안 확인’을 누르세요.':
+ preview?'검사 지연을 선택했습니다. ‘조건 저장 및 재계산’을 누르세요.':'입고 검사가 두 작업 이후에 끝나는 상황을 가정합니다. ‘검사 지연’을 누르세요.':instructions[step]
+ return `<div class="track"><div class="steps">${['메일 접수','정보 검증','영향 분석','대응 승인'].map((t,i)=>{
+  const done=i<step||page===4
+  return `<span class="${done?'done':i===step?'current':''}" ${!done&&i===step?'aria-current="step"':''}>${done?icon('Check',15):i+1} ${t}</span>`
+ }).join('')}</div>
+ ${session?`<div class="row"><b role="status">${hint}</b>${btn('연습 종료','leave','',page===4?'primary':'plain')}</div>`:''}</div>`
+}
+function guidedInventory(o){
+ const saved=order().mode==='지연'
+ const a=impact(o), delayed=o.mode==='지연'
+ const [text,action]=saved?['대응안 확인','nav3']:delayed?['조건 저장 및 재계산','commit']:['검사 지연','case2']
+ return heading('생산·재고 시뮬레이션','검사 결과가 나오기 전에 협력사와 납품 일정을 협의해야 합니다.',selectOrder())+
+ `<section class="scenario"><div class="row"><h2>${o.name} · ${o.part}</h2>${stat(saved?'저장 완료':delayed?'검사 지연 선택됨':'검사 미정')}</div>
+ <div class="schedule">${icon('Clock')}<b>협상 마감 ${o.deadline.slice(-5)} · ${remaining(o.deadline)}</b> 검사 예정 ${o.check.slice(-5)}</div>
+ <div class="compare"><div><small>1차 부족 · ${time(o.start)}</small><strong>${range(a)}</strong>필요 ${fmt(o.need)}개 − 재고 ${fmt(o.stock)}개${delayed?'':' − 검사 통과분'}</div>
+ <div class="pink"><small>2차 누적 부족 · ${time(o.second)}</small><strong>${range(a,1)}</strong>1차 부족분 포함 · 2차 필요 ${fmt(o.next)}개</div></div>
+ <div class="next"><div><b>${saved?'저장 완료 · 첫 작업에 필요한 수량부터 문의합니다.':delayed?'선택 완료 · 아직 저장되지 않았습니다.':'검사가 늦어지면 얼마나 부족할까요?'}</b>
+ <p>${delayed?`예정 입고 ${fmt(o.first)}개는 두 작업 전에 사용할 수 없습니다.`:'범위의 작은 값은 검사 통과 시, 큰 값은 지연 시 부족량입니다.'}</p></div>
+ ${btn(text,action,'ArrowRight','primary')}</div>
+ <details><summary>입고 일정과 계산 근거</summary><p>${time(o.original)} 예정 입고 ${fmt(o.first)}개 · ${time(o.later)} 지연 입고 ${fmt(o.total-o.first)}개</p>${outcome(o)}</details></section>`
+}
+function contactReason(o){
+ const a=impact(o)
+ const i=a.worst.findIndex(j=>j.gap)
+ if(i<0)return '두 작업 모두 부족한 수량이 없습니다.'
+ const target=Math.min(a.worst[i].gap,o.total-o.first)
+ return `<div class="contact"><b>${i+1}차 작업을 위해 최대 ${fmt(target)}개 우선 납품 문의</b>
+ <p>${o.mode==='지연'&&i===0?`1차 필요 ${fmt(o.need)}개 − 재고 ${fmt(o.stock)}개 = ${range(a)} 부족. `:''}2차까지 누적 부족량 ${range(a,1)}에는 1차 부족분이 포함됩니다.</p></div>`
+}
+function followAction(action){
+ if(!session)return
+ const el=$('main [data-act="'+action+'"]')
+ el?.focus({preventScroll:true})
+ el?.scrollIntoView({block:'nearest'})
 }
 function analysis(){
  const o=order()
@@ -111,7 +146,7 @@ function analysis(){
  <section><div class="row"><h2>${session?'새 메일 도착 · 한빛메디컬':'협력사 메일'}</h2>${result?btn('입력으로 돌아가기','back','','plain'):''}</div>
  ${result?'<pre id="original">'+esc(input)+'</pre>':`${session?'':`<div class="chips">${['정상 예시','수량 오류','번호 누락','납기 미정'].map((x,i)=>btn(x,'sample'+i)).join('')}</div>`}
  <textarea id="mail" ${session?'readonly':''} maxlength="2600" aria-label="납기 변경 메일" spellcheck="false">${esc(input)}</textarea>
- <p>가상 메일만 사용하세요. 발주 1건의 기존 날짜, 총량, 예정 입고량, 지연 수량, 변경 날짜 순서로 읽습니다.</p>
+ <p>${session?'메일의 총량과 두 납품 수량의 합이 맞는지 확인해 보세요.':'가상 메일만 사용하세요. 발주 1건의 기존 날짜, 총량, 예정 입고량, 지연 수량, 변경 날짜 순서로 읽습니다.'}</p>
  ${btn('발주 대조 및 분석','analyze','ScanText','primary full')}`}
  <div class="note">${icon('FileText')}<div><b>발주서　${o.id} · ${o.part}</b><p>${o.original} 전량 ${fmt(o.total)}개 · ${o.name}</p></div></div>
  ${result?`<p>수정할 항목을 선택하면 원문에서 해당 부분이 강조됩니다. 원문은 그대로 유지됩니다.</p>
@@ -121,9 +156,10 @@ function analysis(){
 function reviewPanel(){
  return `<div class="row"><h2>항목 확인 및 수정</h2>${btn('수정 취소','undo','RotateCcw','plain')}</div>
  <div id="feedback" role="status"></div>
- ${keys.map(k=>`<div class="entry"><label for="v-${k}">${columns[k]}</label><input id="v-${k}" data-field="${k}" type="${['later','original'].includes(k)?'date':'text'}" maxlength="32" value="${esc(result.values[k])}" aria-describedby="err-${k}">
- <small id="err-${k}"></small>${['id','part','original','total'].includes(k)?btn('발주서 값','fill-'+k):['first','late'].includes(k)?btn('잔량 계산','fill-'+k):''}</div>`).join('')}
- <label class="verify"><input type="checkbox" id="verified">발주서와 협력사 회신으로 수정·보류 항목을 확인했습니다.</label>
+ ${keys.map(k=>`<div class="entry"><label for="v-${k}">${columns[k]}</label><input id="v-${k}" data-field="${k}" ${session?'readonly':''} type="${['later','original'].includes(k)?'date':'text'}" maxlength="32" value="${esc(result.values[k])}" aria-describedby="err-${k}">
+ <small id="err-${k}"></small>${['id','part','original','total'].includes(k)?btn('발주서 값','fill-'+k):!session&&['first','late'].includes(k)?btn('잔량 계산','fill-'+k):''}</div>`).join('')}
+ ${session?'<div class="reply"><b>협력사 정정 회신 · 연습용</b><br>메일에 적힌 4,100개를 4,000개로 정정합니다.</div>':''}
+ <label class="verify"><input type="checkbox" id="verified">${session?'정정 회신과 발주서가 모두 4,000개임을 확인했습니다.':'발주서와 협력사 회신으로 수정·보류 항목을 확인했습니다.'}</label>
  <div class="dock"><div id="difference"></div><button class="primary full" data-act="apply" id="apply">변경안 적용</button></div>`
 }
 function checkFields(){
@@ -144,10 +180,10 @@ function checkFields(){
  $('.verify').hidden=!r.needsConfirmation
  const count=Object.keys(r.faults).length
  const msg=count?'계산 보류 · 표시된 '+count+'개 항목을 확인하세요.':r.batchError|| (r.needsConfirmation&&!result.verified?'수량과 날짜가 맞습니다. 확인 후 아래에 체크하세요.':'검증 완료')
- $('#feedback').textContent=msg+(result.warnings.length?' · 원문에 누락되거나 불확실한 정보가 있습니다.':'')
+ $('#feedback').textContent=session&&r.faults.total?'메일 4,100개 ≠ 발주서 4,000개 · ‘발주서 값’을 누르세요.':msg+(result.warnings.length?' · 원문에 누락되거나 불확실한 정보가 있습니다.':'')
  $('#apply').disabled=!r.ready
  if(session){
-  $('.track b').textContent='연습 · '+(count||r.batchError?instructions[1]:result.verified?'변경 전후 부족량을 비교하고 ‘변경안 적용’을 누르세요.':'협력사가 발주 총량을 4,000개로 정정했다고 가정합니다. 아래 확인란을 체크하세요.')
+  $('.track b').textContent='연습 · '+(count||r.batchError?'발주 총량 옆 ‘발주서 값’을 눌러 메일 수량을 바로잡으세요.':result.verified?'변경 전후 부족량을 비교하고 ‘변경안 적용’을 누르세요.':'협력사가 발주 총량을 4,000개로 정정했다고 가정합니다. 아래 확인란을 체크하세요.')
  }
  const changed=different(o,r.changed)
  $('#apply').textContent=count||r.batchError?'오류 수정 후 반영':changed?'변경안 적용':'생산·재고 확인'
@@ -174,12 +210,13 @@ function deadlineNote(o){
 }
 function inventory(){
  const o=preview||order()
+ if(session)return guidedInventory(o)
  const controls=[['stock','잔여 재고 (개)'],['need','1차 필요량 (개)'],['next','2차 필요량 (개)'],['deadline','협상 마감'],['check','검사 완료 예정'],['start','1차 작업 시작'],['second','2차 작업 시작']]
  return heading('생산·재고 시뮬레이션','가상 생산 계획 · 검사 완료 시각이 작업 시작과 같으면 투입할 수 없습니다.',selectOrder())+
  `<div class="split invert"><section><div class="row"><h2>${o.name}</h2><small>${o.part}</small></div><p>1/11 입고 예정 ${fmt(o.first)}개 · ${time(o.later)} 지연 ${fmt(o.total-o.first)}개</p>
- <div class="chips">${session?btn('검사 지연','case2'):['기본값 복원','재고 충분','검사 지연','2차 부족'].map((t,i)=>btn(t,'case'+i)).join('')}</div>
- <small>${session?'검사가 두 작업이 끝난 뒤 완료되는 상황입니다.':'검사 지연은 검사만 바꿉니다. 재고 충분은 재고를, 2차 부족은 재고와 검사를 바꿉니다.'}</small><div id="conditions">${controls.map(([k,t],i)=>`<label>${t}<input ${session?'readonly':''} data-k="${k}" type="${i<3?'number':'datetime-local'}" value="${o[k]}"></label>`).join('')}
- <label>검사 시나리오<select ${session?'disabled':''} data-k="mode">${['미정','정상','지연'].map(x=>`<option ${o.mode===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+ <div class="chips">${['기본값 복원','재고 충분','검사 지연','2차 부족'].map((t,i)=>btn(t,'case'+i)).join('')}</div>
+ <small>${'검사 지연은 검사만 바꿉니다. 재고 충분은 재고를, 2차 부족은 재고와 검사를 바꿉니다.'}</small><div id="conditions">${controls.map(([k,t],i)=>`<label>${t}<input data-k="${k}" type="${i<3?'number':'datetime-local'}" value="${o[k]}"></label>`).join('')}
+ <label>검사 시나리오<select data-k="mode">${['미정','정상','지연'].map(x=>`<option ${o.mode===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
  ${btn('조건 저장 및 재계산','commit','RefreshCw','primary full')}</section>
  <section id="live">${live(o)}</section></div>`
 }
@@ -190,7 +227,7 @@ function live(o){
  return `<div class="row"><h2>작업별 부족량</h2>${stat(a.status)} ${reason(a)}</div><h3>${summary(o)}</h3><details><summary>검사별 1차 계산식 보기</summary>${outcome(o)}</details>
  <div class="scroll"><table><thead><tr><th>작업</th><th>필요량</th><th>누적 부족 예상</th></tr></thead><tbody>${a.ok.map((j,i)=>`<tr><td>${time(j.time)}</td><td>${fmt(j.demand)}개</td><td><b>${range(a,i)}</b></td></tr>`).join('')}</tbody></table></div>
  <p>검사 미정은 두 경우를 모두 반영합니다. 정상은 예정 시각에 통과, 지연은 두 작업 이후 통과를 가정합니다. 앞 작업의 미충족 수량은 다음 작업에 이월합니다.</p>
- ${deadlineNote(o)}<div class="row"><small>${different(o,order())?'미저장 · 저장 시 이전 초안은 보관되고 재검토가 필요합니다.':'저장된 조건 · 동일 조건은 승인 상태 유지'}</small>${different(o,order())||session&&o.mode!=='지연'?'':go('대응안 확인','nav3')}</div>`
+ ${deadlineNote(o)}<div class="row"><small>${different(o,order())?'미저장 · 저장 시 이전 초안은 보관되고 재검토가 필요합니다.':'저장된 조건 · 동일 조건은 승인 상태 유지'}</small>${different(o,order())?'':go('대응안 확인','nav3')}</div>`
 }
 function recommend(o){
  const a=impact(o),i=a.worst.findIndex(j=>j.gap)
@@ -200,22 +237,23 @@ function recommend(o){
 }
 function response(){
  const o=order(),a=impact(o)
- return heading('대응 관리','검토 및 승인 결과는 이 브라우저에만 남습니다. 메일은 발송되지 않습니다.',selectOrder())+
+ return heading('대응 관리',session?'문의 초안만 검토합니다. 실제 메일 발송은 없습니다.':'검토 및 승인 결과는 이 브라우저에만 남습니다. 메일은 발송되지 않습니다.',selectOrder())+
  `<div class="split even"><section><div class="row"><h2>구매팀 · 협력사 문의 초안</h2>${stat(o.state||'검토 대기')}</div><p>고정 문구와 계산값을 조합한 초안입니다.</p>
- <textarea id="draft" maxlength="1800" aria-label="담당자 메일 초안">${esc(o.draft??recommend(o))}</textarea>
- <div class="actions">${btn('보류','hold')+btn('초안 저장','draftSave')+btn('검토 승인','approve','Check','primary')}</div>${versions(o)}${o.state==='승인'?go('분석 이력','nav4'):''}</section>
+ ${contactReason(o)}
+ <textarea id="draft" ${session&&o.state==='승인'?'readonly':''} maxlength="1800" aria-label="담당자 메일 초안">${esc(o.draft??recommend(o))}</textarea>
+ <div class="actions">${session&&o.state==='승인'?btn('분석 이력','nav4','ArrowRight','primary'):btn('보류','hold')+btn('초안 저장','draftSave')+btn('검토 승인','approve','Check','primary')}</div>${versions(o)}${!session&&o.state==='승인'?go('분석 이력','nav4'):''}</section>
  <section><h2>생산팀 · 작업 순서 검토</h2><p>${reason(a)}</p>${outcome(o)}<h3>1차 ${range(a)}　/　2차 누적 ${range(a,1)}</h3>
  <p>${a.status==='정상'?'현재 두 작업 모두 진행할 수 있습니다.':'앞당긴 수량의 검사 완료가 어렵다면 다른 부품을 쓰는 작업을 먼저 진행할 수 있는지 확인하세요.'} 일정이 바뀌면 다시 계산하고 양 팀의 재검토가 필요합니다.</p>${deadlineNote(o)}${go('조건 변경','nav2')}</section></div>`
 }
 function historyPage(){
- return heading('분석 이력','이 브라우저에서 수행한 최근 80건 · 기록 시각은 기기 시간 기준',btn('이력 다운로드','export','Download'))+
- `<section>${db.logs.length?db.logs.map(r=>`<div class="log"><b>${esc(r.action)}</b><span>${esc(r.id)} · v${r.rev}</span><div>${esc(r.detail)}</div><small>${esc(r.when)}</small></div>`).join(''):`<div class="empty"><h3>아직 기록이 없습니다</h3>${go('첫 메일 분석하기','nav1')}</div>`}</section>`
+ return heading(session?'문의 초안 검토 승인 완료':'분석 이력',session?'실제 발송 없음 · 납품 일정은 확정되지 않았습니다. 연습 기록은 종료 시 사라집니다.':'이 브라우저에서 수행한 최근 80건 · 기록 시각은 기기 시간 기준',session?'':btn('이력 다운로드','export','Download'))+
+ `<section>${db.logs.length?db.logs.map(r=>`<div class="log"><b>${esc(r.action)}</b><span>${esc(r.id)} · v${r.rev}</span><div class="record">${esc(r.detail)}</div><small>${esc(r.when)}</small></div>`).join(''):`<div class="empty"><h3>아직 기록이 없습니다</h3>${go('첫 메일 분석하기','nav1')}</div>`}</section>`
 }
 
 
 const labels={...columns,stock:'재고',need:'1차 필요량',next:'2차 필요량',deadline:'협상 마감',check:'검사 예정',start:'1차 시작',second:'2차 시작',mode:'검사'}
 function changes(v){
- return v.amendments.map(([k,b,a])=>labels[k]+' '+b+' → '+a).join(' · ')
+ return v.amendments.map(([k,b,a])=>labels[k]+' '+(typeof b==='number'?fmt(b)+'개':b)+' → '+(typeof a==='number'?fmt(a)+'개':a)).join(' · ')
 }
 function versions(o){
  return (o.versions||[]).map(v=>`<details><summary>이전 v${v.rev} · ${esc(v.state||'검토 대기')}</summary><p>${esc(changes(v))}</p><pre>${esc(v.draft||'저장한 초안 없음')}</pre></details>`).join('')
@@ -225,6 +263,9 @@ function navigate(n){
  originalInput=input=mail(session&&order().first===order().total?seed[0]:order())
  if(session&&order().first===order().total)input=originalInput=input.replace('4,000개','4,100개')
  render();window.scrollTo(0,0)
+ if(session&&page===4)followAction('leave')
+ if(session&&page===2)followAction(order().mode==='지연'?'nav3':'case2')
+ if(session&&page===3)followAction('approve')
 }
 function update(candidate,action,detail=''){
  const o=order(),next=revise(o,candidate)
@@ -234,7 +275,8 @@ function update(candidate,action,detail=''){
  }
  const a=impact(o),b=impact(next)
  db.orders[sel]=next
- log(action,detail+' '+changes(next.versions[0])+` · 1차 ${range(a)} → ${range(b)} · 2차 누적 ${range(a,1)} → ${range(b,1)} · ${reason(b)||'부족 없음'} · 재검토`)
+ const split=action==='변경안 반영'?' · 지연 '+fmt(next.total-next.first)+'개':''
+ log(action,(detail?detail+'\n':'')+changes(next.versions[0])+split+`\n1차 ${range(a)} → ${range(b)} · 2차 누적 ${range(a,1)} → ${range(b,1)} · ${reason(b)||'부족 없음'} · 재검토`)
  toast('변경 저장 · 대응안을 다시 검토하세요.')
 }
 function dialog(title,body){
@@ -244,8 +286,8 @@ function dialog(title,body){
 }
 function help(){
  dialog('3분 시연 안내',`<p>협력사가 부품 일부를 늦게 보낸다고 합니다. 생산 전에 몇 개가 모자라는지 확인하고, 먼저 받을 수 있는지 문의해 보세요.</p>
- <ol>${instructions.map((t,i)=>`<li><b>${['납기 변경 분석','수량 오류 수정','생산·재고','대응 관리'][i]}</b><br>${t}${i===2?' ‘대응안 확인’으로 이동하세요.':i===3?' ‘분석 이력’에서 결과를 확인하세요.':''}</li>`).join('')}</ol>
- <p>연습은 가상 발주 PO-1024로 진행합니다. 오전 10시 협상 마감은 오후 4시 검사보다 빠릅니다. 기존 저장 기록은 연습 종료 후 돌아옵니다.</p>
+ <ol>${instructions.map((t,i)=>`<li><b>${['납기 변경 분석','수량 오류 수정','생산·재고','대응 관리'][i]}</b><br>${t}</li>`).join('')}</ol>
+ <p>가상 발주 PO-1024로 연습합니다. 실제 메일 발송은 없으며 기존 기록은 유지됩니다.</p>
  ${session?btn('연습 계속하기','close','','primary'):btn('새 메일로 연습하기','tour','ArrowRight','primary')}`)
 }
 function dirty(){
@@ -279,6 +321,7 @@ document.addEventListener('change',e=>{
 function showReview(){
  render();checkFields()
  $('#panel').scrollIntoView({block:'nearest'})
+ if(session)followAction('fill-total')
 }
 function actOn(act,confirmed=false){
  const i=Number(act.slice(-1)),o=order()
@@ -298,11 +341,13 @@ function actOn(act,confirmed=false){
   }else return guard(()=>actOn(act,true),act.startsWith('case')?'예시로 재고 또는 조건을 교체합니다.':'저장하지 않은 입력이 사라집니다.')
  }
  if(act==='tour'){
+  $('#toast').hidden=true
   session={db,sel,page,filter};db=blank();sel=0;filter='전체'
   Object.assign(order(),{first:4000,mode:'정상'})
   return navigate(1)
  }
  if(act==='leave'){
+  $('#toast').hidden=true
   const prev=session;session=null;db=prev.db;sel=prev.sel;filter=prev.filter
   return navigate(prev.page)
  }
@@ -327,16 +372,21 @@ function actOn(act,confirmed=false){
    if(!Number.isInteger(v)||v<1||v>=o.total)return toast('다른 분할 수량을 먼저 확인하세요.')
   }
   result.values[k]=v;result.verified=false
-  const field=$('#v-'+k);field.value=v;field.focus();checkFields();return
+  const field=$('#v-'+k);field.value=v;field.focus();checkFields()
+  if(session&&!$('#verified').disabled)$('#verified').focus()
+  return
  }else if(act==='apply'&&result){
   const r=evaluateReview(o,result)
   if(!r.ready)return
   if(session)r.changed.mode='미정'
-  update(r.changed,'변경안 반영',r.needsConfirmation?'담당자 확인 · '+r.edited.map(k=>columns[k]+' 수정').join(', '):'')
+  const edits=r.edited.map(k=>k==='total'&&Number.isSafeInteger(result.initial.total)?
+   '메일 총량 정정 '+fmt(result.initial.total)+'개 → '+fmt(o.total)+'개':columns[k]+' 수정')
+  update(r.changed,'변경안 반영',r.needsConfirmation?['담당자 확인',...edits].join(' · '):'')
   return navigate(2)
  }else if(act.startsWith('case')){
   preview=preset(preview||o,i)
  }else if(act==='commit'){
+  if(session&&preview?.mode!=='지연')return
   if(issues(preview||o).length)return toast('입력 조건을 확인하세요.')
   update(preview||o,'조건 저장');preview=null
  }else if(['approve','hold','draftSave'].includes(act)){
@@ -346,7 +396,7 @@ function actOn(act,confirmed=false){
   o.draft=draft;o.state={approve:'승인',hold:'보류',draftSave:'검토 대기'}[act]
   const a=impact(o)
   log('대응 '+o.state,'1차 '+range(a)+' · 2차 누적 '+range(a,1)+' · 외부 발송 없음')
-  toast('저장했습니다. 외부 발송 없음')
+  if(!session||act!=='approve')toast('저장했습니다. 외부 발송 없음')
  }else if(act==='export'){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db.logs,null,2)],{type:'application/json'}));a.download='SupplyGuard-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return
  }else if(act==='reset')return dialog('시연 초기화','<p>저장한 조건과 초안, 이력, 미저장 입력을 모두 지웁니다.</p>'+btn('초기화 실행','confirm','','primary'))
@@ -354,6 +404,9 @@ function actOn(act,confirmed=false){
   $('#modal').close();sel=0;filter='전체';db=blank();save();return navigate(0)
  }
  render()
+ if(act==='case2')followAction('commit')
+ if(act==='commit')followAction('nav3')
+ if(act==='approve')followAction('nav4')
 }
 document.addEventListener('click',e=>{
  const act=e.target.closest('[data-act]')?.dataset.act

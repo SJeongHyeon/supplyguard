@@ -65,3 +65,66 @@ details{margin:14px 0}summary{cursor:pointer;font-weight:600;color:#435572}
 dialog{max-width:min(94%,560px)}dialog li{line-height:1.6}
 #toast{pointer-events:none;bottom:auto;top:12px}
 @media(max-width:600px){.entry{grid-template-columns:74px minmax(0,1fr) 81px}.entry small{grid-column:2/-1;grid-row:2}.entry small:empty{display:none}.steps{font-size:11px;gap:3px}.review section{padding:14px}.dock{position:static}.track{padding:10px}.track .row{font-size:13px}}
+
+/* Guided practice keeps the decision and the action together. */
+:root{--ink:#233953;--focus:#194e91;--soft:#f2f6fb;--success:#086950}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.bar [data-act=help]{border:1px solid #cad2de;padding:8px 12px;color:var(--ink)}
+.track{padding:0;overflow:visible}
+.steps{gap:0;padding:0 12px}
+.steps span{flex:1;text-align:center;padding:10px 0;border-bottom:3px solid transparent;font-weight:600}
+.steps .current{border-color:var(--red)}
+.steps .done{color:var(--success);border-color:#77b7a4}
+.track .row{margin:0;padding:9px 16px;background:var(--soft);border:0;border-radius:0 0 10px 10px;color:var(--ink)}
+.track .row button{margin:0;padding:8px 12px}
+.track .row b{flex:1;min-width:160px}
+.schedule,.next{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.schedule{background:#fff5e6;color:#81450b;border-radius:9px;padding:12px 16px;margin-top:14px}
+.scenario{width:100%;max-width:940px;margin:auto;padding:22px 28px}
+.scenario .compare{margin:16px 0;gap:16px}
+.scenario .compare>div{padding:18px 22px;color:#36465c}
+.scenario .compare strong{font-size:clamp(22px,2vw,30px);margin:4px 0 8px}
+.scenario .compare small{font-weight:600;color:#4d5d74}
+.next{justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
+.next p{margin:0}.next button{min-width:200px;min-height:46px}
+.scenario details{margin:16px 0 0}
+.contact,.reply{padding:12px 16px;background:var(--soft);border-left:3px solid #486786;color:var(--ink);margin:12px 0;border-radius:0 8px 8px 0}
+.contact p{color:#41526b;line-height:1.55}
+.record{white-space:pre-line;line-height:1.8;overflow-wrap:anywhere}
+.record::first-line{font-weight:650}
+.log{grid-template-columns:1fr 1fr 4fr 1.4fr}
+.entry button{color:var(--ink);border-color:#bdc8d6}
+.entry:has([aria-invalid=true]) button{background:#b91c30;color:white;border-color:#b91c30}
+.entry:has([aria-invalid=true]) button:hover{background:#9b1627}
+.review:has(.reply) .dock{position:static}
+.verify:has(:focus-visible){background:var(--soft)}
+dialog li{margin:12px 0}dialog li b{color:var(--ink)}
+dialog .primary{width:100%}
+@media(max-width:760px){
+ .scenario{padding:16px}.scenario .compare{gap:10px}.scenario .compare>div{padding:12px}
+ .next button{width:100%}.log{grid-template-columns:1fr 1fr}.record,.log small{grid-column:1/-1}
+ .track .row{padding:10px 12px}.track .row button{min-height:44px}
+ .steps{padding:0 4px}.steps span{font-size:12px}
+ .review .dock{position:static}.verify{min-height:44px}.verify input{flex:none}
+ .entry button,.entry input{min-height:44px}.bar [data-act=help]{padding:8px}
+ .schedule{gap:6px}.bar .demo{display:none}.review .entry input{width:100%;min-width:0}
+}
+@media(max-width:520px){
+ .scenario .compare{grid-template-columns:1fr;margin:12px 0}
+ .scenario .compare strong{margin:0 0 3px}.scenario .compare>div{padding:9px 12px;font-size:13px}
+ .steps span{font-size:11px}.track .row b{font-size:13px}
+ .review .entry:has(input[type=date]) input{grid-column:2/-1}
+ .track .row:has(.primary) button{width:100%}
+ .heading{gap:5px}.schedule{font-size:13px}
+}
+.practicing nav{display:none}
+.practicing .bar{padding:10px 0}
+.practicing .brand{pointer-events:none}
+.scenario .primary,.review button,.verify{scroll-margin-block:20px}
+@media(max-width:760px){
+ .practicing+main.wrap{padding-top:10px;gap:10px}
+ .practicing+main .heading .actions{display:none}
+ .practicing+main .scenario .compare>div{padding:10px}
+ .practicing+main .scenario .compare strong{margin:2px 0}
+ .practicing+main .next{gap:8px;padding-top:12px}
+}
