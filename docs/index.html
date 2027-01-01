@@ -1,0 +1,1268 @@
+<!DOCTYPE html><html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>SupplyGuard | 수액세트 부품 납기 관리</title>
+<style>*{box-sizing:border-box}
+:root{font:14px/1.55 "Segoe UI","Malgun Gothic",sans-serif;color:#202938;background:#f5f6f8;--red:#d71f34;--muted:#647083;--line:#e3e6eb;letter-spacing:-.32px;font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p{margin:0}body{word-break:keep-all}svg{flex:none;vertical-align:middle}
+button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit;border:1px solid #dcdfe5;background:white;border-radius:8px;padding:9px 13px;max-width:100%}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;transition:background .14s;white-space:nowrap}
+button:hover,select:hover{background:#f5f6f9}button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid #ed7280;outline-offset:2px}
+.primary{background:var(--red);color:white;border:0;padding:12px 19px;box-shadow:0 2px 3px #7e1e2417}.primary:hover{background:#b61225}
+.plain,.brand,nav button{border:0;background:none;padding:5px 0}.plain:hover{color:var(--red);background:none}.red{color:var(--red)}
+.wrap{width:min(1230px,92%);margin:auto}header{background:white;border-bottom:1px solid var(--line)}
+.bar,.row,.heading,.actions,nav,footer,.footrow,.legend,.chips,.switch,.note,.alert{display:flex;align-items:center;gap:12px}
+.bar,.heading,.row,footer,.footrow{justify-content:space-between}
+.brand{font:750 23px 'Segoe UI',sans-serif;letter-spacing:-1px;color:#1e2632;gap:9px}
+nav{align-self:stretch;gap:clamp(12px,2vw,36px)}nav button{border-radius:0;color:#566073;height:74px;border-bottom:3px solid transparent;padding-top:8px}nav button.active{border-color:var(--red);color:var(--red)}
+.demo,.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;background:#f0f2f5;color:#475367;border-radius:6px;font-weight:650;white-space:nowrap}
+.demo{color:#b61b2f;border:1px solid #fad6da;background:#fff5f6}
+.actions{flex-wrap:wrap}.bar .plain,footer .plain{font-size:13px;color:#536073}
+main.wrap{padding-top:32px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+h1{font-size:28px;letter-spacing:-1.1px}h2{font-size:18px;letter-spacing:-.7px}h3{font-size:16px;margin:12px 0 6px}
+p,small,time,footer{color:var(--muted)}small,footer,time{font-size:13px}p{margin-top:4px;line-height:1.75}
+section,dialog{background:white;border:1px solid var(--line);border-radius:15px;padding:23px 25px;box-shadow:0 2px 5px #24314103;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);padding:20px 0}
+.kpis button{justify-content:flex-start;border:0;border-radius:0;padding:4px clamp(14px,2vw,34px);text-align:left;gap:17px;color:#616c7c;font-size:13px}
+.kpis button+button{border-left:1px solid var(--line)}.kpis button>svg{margin-left:auto;color:#99a3b1}
+strong{display:block;color:#1e2735;font-size:28px;line-height:1.4;letter-spacing:-1px}.tile{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#edf1f7;color:#465a79}
+.t1,.위험,.보류,.pink{background:#ffedef;color:#cd1c32}.t2,.주의{background:#fff4df;color:#995400}.t3,.정상,.승인{background:#e3f7f1;color:#0b7259}
+.badge:before,.legend em:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+.split{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(330px,1fr);gap:20px}.even{grid-template-columns:repeat(2,minmax(0,1fr))}.invert{grid-template-columns:minmax(395px,1fr) minmax(0,1.4fr)}
+select{padding:7px 10px;font-size:13px}
+.legend{margin:14px 0 0;color:var(--muted);font-size:12px}.legend span{margin-right:auto}.legend em{display:flex;align-items:center;gap:6px;font-style:normal}.legend em:before{background:#334b68;width:9px;height:9px}.legend .delay:before{background:var(--red)}
+.chart{display:grid;place-items:center;min-height:225px}.chart svg{width:100%;max-height:257px;overflow:visible}.chart text{font:13px 'Segoe UI','Malgun Gothic',sans-serif;fill:#606e82}
+.footrow{border-top:1px solid var(--line);padding-top:12px;font-size:13px}.timeline{margin:20px 0 8px 5px}
+.timeline div{position:relative;padding:0 0 19px 20px;border-left:2px solid #e5e9ee}.timeline div:last-child{border-color:transparent}
+.timeline div:before{content:"";position:absolute;left:-7px;top:5px;background:white;border:3px solid #abb4c2;width:6px;height:6px;border-radius:50%}
+.timeline div:first-child:before{border-color:var(--red);box-shadow:0 0 0 4px #fff0f2}.timeline div:first-child time{color:var(--red);font-weight:600}
+time{float:right}.timeline small{display:block;margin-top:3px}
+.switch{gap:2px;background:#f3f4f6;padding:3px;border-radius:9px}.switch button,.chips button{font-size:13px;padding:5px 12px}.switch button{border:0;background:none;color:#596374}.switch .on{background:white;color:#252e3c;box-shadow:0 1px 4px #1018281a}
+.scroll{overflow:auto;margin:16px 0 9px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th,td{padding:12px 15px;border-bottom:1px solid var(--line)}th{background:#f7f8fa;color:#626c7b;font-size:13px;font-weight:600}td small{margin-left:6px}tr:hover td{background:#fcfcfd}
+.chips{margin:18px 0;gap:6px;flex-wrap:wrap}.full,textarea{width:100%;margin-top:14px}textarea{display:block;resize:vertical;min-height:208px;line-height:1.9;padding:15px;margin-bottom:15px}
+.note,.alert{margin:20px 0 12px;background:#f6f7fa;padding:17px;border-radius:10px;align-items:flex-start}.alert{background:#fff4e8;color:#844607}.alert p,.alert small{color:inherit}.alert h3{margin:0;white-space:nowrap}
+.empty{text-align:center;padding:110px 0}.empty svg{color:var(--red)}
+.field{display:flex;justify-content:space-between;width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);font-weight:400}.field:hover{background:#fff2f3}.fields{margin:8px 0}
+.compare{display:grid;grid-template-columns:1fr 1fr;margin:20px 0 10px;gap:10px}.compare div{border-radius:10px;padding:16px;background:#f1f4f8}.compare .pink{background:#fff1f2}.compare strong{font-size:22px;margin:5px 0}.pink strong{color:var(--red)}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:11px 0}label>*{width:61%;padding:8px;font-size:13px}
+.log{display:grid;grid-template-columns:1fr 1fr 3fr 1.5fr;gap:12px;padding:15px 0;border-bottom:1px solid var(--line)}
+footer.wrap{padding:22px 0 32px}dialog{max-width:min(92%,490px);line-height:1.8}dialog::backdrop{background:#18233566}ol{padding-left:20px}li{margin:8px 0}dialog .primary{margin-top:15px}#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;color:white;background:#1e293b;padding:13px 23px;border-radius:12px;z-index:5;width:max-content;max-width:90%}
+@media(max-width:1050px){.bar{flex-wrap:wrap;padding-top:12px;gap:6px}nav{order:3;width:100%;justify-content:space-between;overflow:auto}nav button{height:50px}.split{grid-template-columns:minmax(0,1fr)}.kpis button{gap:9px}.kpis button>svg{display:none}}
+@media(max-width:720px){.bar .actions{gap:7px}.brand{font-size:20px}.heading,.footrow,footer{align-items:flex-start;flex-direction:column}.row{flex-wrap:wrap}.kpis{grid-template-columns:1fr 1fr;row-gap:12px;padding:14px 0}.kpis button:nth-child(3){border:0}.tile{height:36px;width:36px;border-radius:10px}strong{font-size:22px}.kpis button{padding:3px 11px}section{padding:17px}main.wrap{padding-top:20px;gap:14px}h1{font-size:24px}h2{font-size:17px}.chart{min-height:145px}.chart text{font-size:17px}.legend{gap:8px;font-size:11px}.alert{flex-wrap:wrap}.compare div{padding:10px}.compare strong{font-size:18px}.log{grid-template-columns:1fr 1fr}.log div{grid-column:1/-1}.log small{grid-column:1/-1}.actions{gap:6px}.actions button{padding:8px}.chips button{padding:5px 8px}.switch button{padding:4px 9px}nav{gap:19px}nav svg{display:none}.wrap{width:93%}.bar .plain{padding:4px}.row select{max-width:100%}}
+</style></head>
+<body><div id="app"></div><dialog id="modal"></dialog><div role="status" id="toast" hidden></div>
+<script>'use strict';
+const icons={
+ "Package": [
+  [
+   "path",
+   {
+    "d": "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 22V12"
+   }
+  ],
+  [
+   "polyline",
+   {
+    "points": "3.29 7 12 12 20.71 7"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m7.5 4.27 9 5.15"
+   }
+  ]
+ ],
+ "ClipboardList": [
+  [
+   "rect",
+   {
+    "width": "8",
+    "height": "4",
+    "x": "8",
+    "y": "2",
+    "rx": "1",
+    "ry": "1"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 11h4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 16h4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 11h.01"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 16h.01"
+   }
+  ]
+ ],
+ "CalendarClock": [
+  [
+   "path",
+   {
+    "d": "M16 14v2.2l1.6 1"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 2v4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M3 10h5"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 2v4"
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": "16",
+    "cy": "16",
+    "r": "6"
+   }
+  ]
+ ],
+ "TriangleAlert": [
+  [
+   "path",
+   {
+    "d": "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 9v4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 17h.01"
+   }
+  ]
+ ],
+ "ArrowRight": [
+  [
+   "path",
+   {
+    "d": "M5 12h14"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m12 5 7 7-7 7"
+   }
+  ]
+ ],
+ "ArrowLeft": [
+  [
+   "path",
+   {
+    "d": "m12 19-7-7 7-7"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M19 12H5"
+   }
+  ]
+ ],
+ "ChevronRight": [
+  [
+   "path",
+   {
+    "d": "m9 18 6-6-6-6"
+   }
+  ]
+ ],
+ "ChevronDown": [
+  [
+   "path",
+   {
+    "d": "m6 9 6 6 6-6"
+   }
+  ]
+ ],
+ "Mail": [
+  [
+   "path",
+   {
+    "d": "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"
+   }
+  ],
+  [
+   "rect",
+   {
+    "x": "2",
+    "y": "4",
+    "width": "20",
+    "height": "16",
+    "rx": "2"
+   }
+  ]
+ ],
+ "Inbox": [
+  [
+   "polyline",
+   {
+    "points": "22 12 16 12 14 15 10 15 8 12 2 12"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+   }
+  ]
+ ],
+ "RotateCcw": [
+  [
+   "path",
+   {
+    "d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M3 3v5h5"
+   }
+  ]
+ ],
+ "History": [
+  [
+   "path",
+   {
+    "d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M3 3v5h5"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 7v5l4 2"
+   }
+  ]
+ ],
+ "LayoutDashboard": [
+  [
+   "rect",
+   {
+    "width": "7",
+    "height": "9",
+    "x": "3",
+    "y": "3",
+    "rx": "1"
+   }
+  ],
+  [
+   "rect",
+   {
+    "width": "7",
+    "height": "5",
+    "x": "14",
+    "y": "3",
+    "rx": "1"
+   }
+  ],
+  [
+   "rect",
+   {
+    "width": "7",
+    "height": "9",
+    "x": "14",
+    "y": "12",
+    "rx": "1"
+   }
+  ],
+  [
+   "rect",
+   {
+    "width": "7",
+    "height": "5",
+    "x": "3",
+    "y": "16",
+    "rx": "1"
+   }
+  ]
+ ],
+ "Boxes": [
+  [
+   "path",
+   {
+    "d": "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m7 16.5-4.74-2.85"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m7 16.5 5-3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7 16.5v5.17"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m17 16.5-5-3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m17 16.5 4.74-2.85"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M17 16.5v5.17"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 8 7.26 5.15"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m12 8 4.74-2.85"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 13.5V8"
+   }
+  ]
+ ],
+ "ListChecks": [
+  [
+   "path",
+   {
+    "d": "M13 5h8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M13 12h8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M13 19h8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m3 17 2 2 4-4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m3 7 2 2 4-4"
+   }
+  ]
+ ],
+ "CircleHelp": [
+  [
+   "circle",
+   {
+    "cx": "12",
+    "cy": "12",
+    "r": "10"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 17h.01"
+   }
+  ]
+ ],
+ "FileText": [
+  [
+   "path",
+   {
+    "d": "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M14 2v5a1 1 0 0 0 1 1h5"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M10 9H8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 13H8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 17H8"
+   }
+  ]
+ ],
+ "Check": [
+  [
+   "path",
+   {
+    "d": "M20 6 9 17l-5-5"
+   }
+  ]
+ ],
+ "Clock": [
+  [
+   "circle",
+   {
+    "cx": "12",
+    "cy": "12",
+    "r": "10"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 6v6l4 2"
+   }
+  ]
+ ],
+ "Truck": [
+  [
+   "path",
+   {
+    "d": "M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M15 18H9"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": "17",
+    "cy": "18",
+    "r": "2"
+   }
+  ],
+  [
+   "circle",
+   {
+    "cx": "7",
+    "cy": "18",
+    "r": "2"
+   }
+  ]
+ ],
+ "Warehouse": [
+  [
+   "path",
+   {
+    "d": "M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M6 13h12"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M6 17h12"
+   }
+  ]
+ ],
+ "CalendarDays": [
+  [
+   "path",
+   {
+    "d": "M8 2v4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 2v4"
+   }
+  ],
+  [
+   "rect",
+   {
+    "width": "18",
+    "height": "18",
+    "x": "3",
+    "y": "4",
+    "rx": "2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M3 10h18"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 14h.01"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 14h.01"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 14h.01"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 18h.01"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 18h.01"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 18h.01"
+   }
+  ]
+ ],
+ "ShieldCheck": [
+  [
+   "path",
+   {
+    "d": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m9 12 2 2 4-4"
+   }
+  ]
+ ],
+ "Download": [
+  [
+   "path",
+   {
+    "d": "M12 15V3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m7 10 5 5 5-5"
+   }
+  ]
+ ],
+ "Plus": [
+  [
+   "path",
+   {
+    "d": "M5 12h14"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 5v14"
+   }
+  ]
+ ],
+ "X": [
+  [
+   "path",
+   {
+    "d": "M18 6 6 18"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m6 6 12 12"
+   }
+  ]
+ ],
+ "ArrowUpRight": [
+  [
+   "path",
+   {
+    "d": "M7 7h10v10"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7 17 17 7"
+   }
+  ]
+ ],
+ "CircleAlert": [
+  [
+   "circle",
+   {
+    "cx": "12",
+    "cy": "12",
+    "r": "10"
+   }
+  ],
+  [
+   "line",
+   {
+    "x1": "12",
+    "x2": "12",
+    "y1": "8",
+    "y2": "12"
+   }
+  ],
+  [
+   "line",
+   {
+    "x1": "12",
+    "x2": "12.01",
+    "y1": "16",
+    "y2": "16"
+   }
+  ]
+ ],
+ "ScanText": [
+  [
+   "path",
+   {
+    "d": "M3 7V5a2 2 0 0 1 2-2h2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M17 3h2a2 2 0 0 1 2 2v2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 17v2a2 2 0 0 1-2 2h-2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7 21H5a2 2 0 0 1-2-2v-2"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7 8h8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7 12h10"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M7 16h6"
+   }
+  ]
+ ],
+ "SlidersHorizontal": [
+  [
+   "path",
+   {
+    "d": "M10 5H3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M12 19H3"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M14 3v4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M16 17v4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 12h-9"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 19h-5"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 5h-7"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 10v4"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 12H3"
+   }
+  ]
+ ],
+ "RefreshCw": [
+  [
+   "path",
+   {
+    "d": "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 3v5h-5"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M8 16H3v5"
+   }
+  ]
+ ],
+ "Activity": [
+  [
+   "path",
+   {
+    "d": "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
+   }
+  ]
+ ],
+ "Menu": [
+  [
+   "path",
+   {
+    "d": "M4 5h16"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M4 12h16"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "M4 19h16"
+   }
+  ]
+ ],
+ "Pencil": [
+  [
+   "path",
+   {
+    "d": "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+   }
+  ],
+  [
+   "path",
+   {
+    "d": "m15 5 4 4"
+   }
+  ]
+ ]
+}
+;
+// Local fixture clock. All timestamps are factory wall-clock times in KST.
+const now='2027-01-11T09:00'
+const seed=[
+ ['1024','A-17','수액세트 연결부','한빛메디컬',4000,1500,1000,3000,1200],
+ ['1025','T-02','수액 튜브','세림폴리머',5000,2200,1800,3500,300],
+ ['1026','F-01','미세 필터','온유바이오',3000,1200,2800,2000,600],
+ ['1027','C-04','유량 조절기','한빛메디컬',2400,800,600,1800,400],
+ ['1028','P-08','보호 캡','다온산업',6000,2000,5000,4000,700]
+].map(([no,part,name,vendor,total,first,stock,need,next],i)=>({
+ id:'PO-'+no,part,name,vendor,total,first,stock,need,next,
+ original:'2027-01-11',later:'2027-01-13',check:'2027-01-11T16:00',
+ start:'2027-01-12T09:00',second:'2027-01-12T14:00',deadline:'2027-01-11T10:00',
+ mode:'미정',updated:false,rev:0
+}))
+const fmt=n=>n.toLocaleString('ko-KR')
+function mail(o){
+ return `안녕하세요. ${o.vendor}입니다.\n발주번호 ${o.id}, 부품 ${o.part}의 ${o.original} 납품분 ${fmt(o.total)}개 중 ${fmt(o.first)}개는 예정대로, 나머지 ${fmt(o.total-o.first)}개는 ${o.later}에 납품합니다.\n감사합니다.`
+}
+// Adapter boundary: return source offsets as well as typed candidates.
+function extract(text){
+ const all=(re)=>[...text.matchAll(re)].map(m=>({text:m[0],at:m.index}))
+ const ids=all(/\bPO-\d+\b/gi), codes=all(/\b[A-Z]-\d+\b/gi)
+ const dates=all(/(?:\d{4}\s*(?:년\s*|[-./]))?\d{1,2}\s*(?:월\s*|[-./])\d{1,2}일?/g)
+ const nums=all(/[\d,]+\s*개/g)
+ const fields=[ids[0],codes[0],dates[0],...nums,dates[1]]
+ const errors=[]
+ if(ids.length!==1)errors.push('발주번호를 한 번만 적어 주세요. 예) PO-1024')
+ if(codes.length!==1)errors.push('부품 코드 한 개가 필요합니다. 예) A-17')
+ if(dates.length!==2)errors.push('기존 납기와 변경 납기를 날짜로 입력하세요.')
+ if(nums.length!==3||nums.some(n=>!/^(?:\d+|\d{1,3}(?:,\d{3})+)\s*개$/.test(n.text)))errors.push('총수량, 예정 수량, 지연 수량을 순서대로 개 단위로 적어 주세요.')
+ if(/불확실|미정|취소|보류|예상|잠정|불가|다음\s*주|내일|모레|협의|[+-]\s*\d+개|\d[.]\d+개/.test(text))errors.push('미확정 표현 또는 지원하지 않는 수량입니다. 협력사에 확인하세요.')
+ if(errors.length)return {errors}
+ const [total,first,late]=nums.map(n=>Number(n.text.replace(/\D/g,'')))
+ const date=(v,y)=>{
+  let a=v.text.match(/\d+/g); if(a.length===2)a.unshift(y)
+  let d=a.map(x=>x.padStart(2,'0')).join('-')
+  return !isNaN(Date.parse(d))&&new Date(d).toISOString().startsWith(d)?d:''
+ }
+ const original=date(dates[0],''),later=date(dates[1],original.slice(0,4))
+ if(!original||!later||later<=original)errors.push('기존 날짜는 연도까지, 변경 날짜는 기존 납기 이후로 입력하세요.')
+ if(!(dates[0].at<nums[0].at&&nums[2].at<dates[1].at&&/예정대로|정상|기존대로/.test(text.slice(nums[1].at,nums[2].at))))errors.push('분할 납품 순서가 불분명합니다. 예시의 날짜·수량 순서를 확인하세요.')
+ return {errors,fields,id:ids[0].text.toUpperCase(),part:codes[0].text.toUpperCase(),total,first,late,original,later}
+}
+function validate(result,orders){
+ const r=result,errors=[...r.errors]
+ if(errors.length)return {errors}
+ const o=orders.find(x=>x.id===r.id)
+ if(!o)return {errors:['등록되지 않은 발주번호입니다.']}
+ if(r.part!==o.part)errors.push('부품 코드가 발주서와 다릅니다.')
+ if(r.original!==o.original)errors.push('기존 납기가 발주서와 다릅니다.')
+ if(r.total!==o.total||r.first+r.late!==o.total||Math.min(r.first,r.late)<=0)errors.push('분할 수량의 합과 발주 총수량을 확인하세요. 발주량 '+fmt(o.total)+'개')
+ return {errors,order:{...o,first:r.first,later:r.later}}
+}
+function issues(o){
+ const bad=[]
+ for(const key of ['stock','need','next'])if(!Number.isInteger(o[key])||o[key]<(key==='stock'?0:1)||o[key]>1000000)bad.push('재고는 0 이상, 작업 필요량은 1 이상인 정수로 입력하세요. 최대 100만 개입니다.')
+ if(!o.start||!o.second||o.start<=now||o.start>=o.second||o.second.slice(0,10)>=o.later)bad.push('두 작업을 시연 기준 시점 이후, 변경 납품일 전까지 순서대로 설정하세요.')
+ if(!o.deadline||!o.check||o.check.slice(0,10)<o.original||o.deadline>=o.start)bad.push('검사 시각은 입고일 이후, 협상 마감은 첫 작업 전으로 입력하세요.')
+ return [...new Set(bad)]
+}
+// Two alternatives for the same shipment. A shortage is backlogged, never counted as stock.
+function plan(o,available){
+ let balance=o.stock, pending=o.first
+ return [o.start,o.second].map((time,i)=>{
+  const demand=i?o.next:o.need
+  const incoming=available&&time>o.check?pending:0
+  pending-=incoming
+  const before=balance
+  balance+=incoming-demand
+  return {time,demand,before,incoming,balance,gap:Math.max(0,-balance)}
+ })
+}
+function impact(o){
+ const ok=plan(o,true),late=plan(o,false)
+ const risk=o.mode==='지연'?late:ok
+ const worst=o.mode==='정상'?ok:late
+ const status=risk.some(j=>j.gap)?'위험':worst.some(j=>j.gap)?'주의':'정상'
+ return {ok,late,risk,worst,status}
+}
+if(typeof module!=='undefined')module.exports={seed,mail,extract,validate,issues,plan,impact}
+
+;
+const $=s=>document.querySelector(s)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const icon=(key,w=19)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[key].map(([t,a])=>`<${t} ${Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')}/>`).join('')}</svg>`
+const tabs=['대시보드','납기 변경 분석','생산·재고','대응 관리','분석 이력']
+const tabIcons=['LayoutDashboard','ScanText','Boxes','ListChecks','History']
+const key='supplyguard.demo.v1'
+let db,local=true,page=0,sel=0,filter='전체',input='',result=null,preview=null
+const blank=()=>({orders:structuredClone(seed),logs:[]})
+try{db=JSON.parse(localStorage.getItem(key))||blank()}catch{db=blank();local=false}
+const order=()=>db.orders[sel]
+const stat=s=>`<span class="badge ${s}">${s}</span>`
+const time=t=>t.slice(5).replace('-','/').replace('T',' ')
+const btn=(txt,act,ic='',cl='')=>`<button class="${cl}" data-act="${act}">${ic?icon(ic,17):''}${txt}</button>`
+const go=(txt,act)=>btn(txt+icon('ArrowRight',16),act,'','plain red')
+const mark=`<svg width="34" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#dc2436" d="M18 1 34 7v12q0 11-16 20Q2 30 2 19V7Z"/><path d="M5 20h7l3-8 5 15 3-7h8" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>`
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(db))}catch{local=false}
+}
+function log(action,detail,o=order()){
+ db.logs.unshift({action,detail,id:o.id,when:new Date().toLocaleString('ko-KR'),rev:o.rev})
+ db.logs=db.logs.slice(0,80);save()
+}
+let timer
+function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3200)}
+function selectOrder(){
+ return `<select aria-label="발주 선택" id="order">${db.orders.map((o,i)=>`<option value="${i}" ${i===sel?'selected':''}>${o.id} · ${o.name}</option>`).join('')}</select>`
+}
+function heading(t,sub,actions=''){
+ return `<div class="heading"><div><h1>${t}</h1><p>${sub}</p></div><div class="actions">${actions}</div></div>`
+}
+function render(){
+ $('#app').innerHTML=`<header><div class="wrap bar"><button class="brand" data-act="nav0">${mark}SupplyGuard</button><nav>${tabs.map((t,i)=>btn(t,'nav'+i,tabIcons[i],i===page?'active':'')).join('')}</nav><div class="actions"><span class="demo">데모</span>${btn('시연 안내','help','CircleHelp','plain')}</div></div></header>
+ <main class="wrap">${local?'':'<p class="alert">이 브라우저에서는 새로고침 시 데이터가 사라질 수 있습니다.</p>'}${[home,analysis,inventory,response,historyPage][page]()}</main>
+ <footer class="wrap"><span>SupplyGuard &nbsp; / &nbsp; 가상 제조 데이터 · 규칙 기반 분석 · 외부 전송 없음</span>${btn('시연 초기화','reset','RotateCcw','plain')}</footer>`
+}
+function home(){
+ const list=db.orders.map(o=>impact(o).status)
+ const values=[list.length,...['위험','주의','정상'].map(s=>list.filter(x=>x===s).length)]
+ const o=order(),a=impact(o)
+ return heading('공급 현황','수액세트 조립 라인　 /　 2027년 1월 11일 월요일 09:00 기준',btn('납기 변경 분석','nav1','Plus','primary'))+
+ `<section class="kpis">${['전체 발주','생산 위험','주의 필요','공급 정상'].map((t,i)=>`<button data-act="filter${i}"><i class="tile t${i}">${icon(['Package','TriangleAlert','Clock','ShieldCheck'][i],23)}</i><div>${t}<strong>${values[i]}<small> 건</small></strong></div>${icon('ChevronRight',16)}</button>`).join('')}</section>
+ <div class="split"><section><div class="row"><h2>작업별 재고 전망</h2>${selectOrder()}</div>
+ ${chart(o,a)}<div class="footrow"><span>${stat(a.status)}　첫 작업 부족 예상 <b>${range(a)}</b></span>${go('조건 변경','nav2')}</div></section>
+ <section><div class="row"><h2>주요 일정</h2><small>${o.id}</small></div>${timeline(o)}${go('대응안 확인','nav3')}</section></div>
+ ${table()}`
+}
+function range(a,i=0){
+ const lo=a.risk[i].gap,hi=a.worst[i].gap
+ return fmt(lo)+(lo===hi?'':' ~ '+fmt(hi))+'개'
+}
+function timeline(o){
+ const items=[[o.deadline,'납기 조정 마감','협력사에 우선 납품 가능 여부 확인'],[o.check,'입고 검사 예정',fmt(o.first)+'개 · '+o.mode],[o.start,'1차 조립 시작',fmt(o.need)+'개 필요'],[o.second,'2차 조립 시작',fmt(o.next)+'개 필요']]
+ return `<div class="timeline">${items.sort((a,b)=>a[0].localeCompare(b[0])).map(([t,label,desc])=>`<div><b>${label}</b><time>${time(t)}</time><small>${desc}</small></div>`).join('')}</div>`
+}
+function chart(o,a){
+ const good=[o.stock,o.stock+o.first,...a.ok.map(j=>j.balance)]
+ const bad=[o.stock,o.stock,...a.late.map(j=>j.balance)]
+ // Show the opening scenario, then the inventory available at each work start.
+ good[1]=o.stock+a.ok[0].incoming
+ const step=Math.ceil(Math.max(1,...[...good,...bad].map(Math.abs))/200)*100
+ const y=n=>116-n/step*46,x=i=>80+i*164
+ const point=(n,i)=>x(i)+','+y(n)
+ const line=ns=>ns.map(point).join(' ')
+ return `<div class="legend"><span>${o.part} · 순재고 (개)</span><em>예정대로 통과</em><em class="delay">검사 지연</em></div><div class="chart"><svg viewBox="0 0 630 250" role="img" aria-label="순재고가 음수이면 부족량입니다"><defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#f04455" stop-opacity=".15"/><stop offset="1" stop-color="#f04455" stop-opacity="0"/></linearGradient></defs>
+ ${[-2,-1,0,1,2].map(i=>`<path d="M64 ${y(i*step)} H620" stroke="${i?'#e8ebef':'#9ba3b1'}" stroke-dasharray="${i?'3 3':'0'}"/><text x="55" y="${y(i*step)+4}" text-anchor="end">${fmt(i*step)}</text>`).join('')}
+ <polygon points="${line(bad)} 572,212 80,212" fill="url(#wash)"/>
+ ${[good,bad].map((ns,k)=>`<g stroke="${k?'#dd263b':'#334b68'}" fill="white"><polyline fill="none" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${k?'7 5':'0'}" points="${line(ns)}"/>${ns.map((n,i)=>`<circle stroke-width="2.7" cx="${x(i)}" cy="${y(n)}" r="4.5"><title>${fmt(n)}개</title></circle>`).join('')}</g>`).join('')}
+ ${['현재','1차 투입 전','1차 작업 후','2차 작업 후'].map((s,i)=>`<text x="${x(i)}" y="239" text-anchor="middle">${s}</text>`).join('')}
+ </svg></div>`
+}
+function table(){
+ return `<section id="orders"><div class="row"><h2>발주별 생산 영향</h2><div class="switch">${['전체','위험','주의','정상'].map((s,i)=>btn(s,'filter'+i,'',filter===s?'on':'')).join('')}</div></div><div class="scroll"><table><thead><tr>${['발주번호','부품명','협력사','납기 변경','1차 부족 예상','상태','상세'].map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${db.orders.map((o,i)=>{
+ const a=impact(o)
+ if(filter!=='전체'&&a.status!==filter)return ''
+ return `<tr><td>${btn(o.id,'pick'+i,'','plain')}</td><td>${o.name} <small>${o.part}</small></td><td>${o.vendor}</td><td>01/11 → ${o.later.slice(5).replace('-','/')}</td><td>${range(a)}</td><td>${stat(a.status)}</td><td>${btn('분석','mail'+i,'ArrowUpRight','plain')}</td></tr>`
+ }).join('')||'<tr><td colspan="7">해당 상태의 발주가 없습니다.</td></tr>'}</tbody></table></div><small>상태는 두 작업을 모두 반영합니다. 순재고가 음수이면 해당 수량만큼 부족합니다.</small></section>`
+}
+
+
+function analysis(){
+ const o=order()
+
+ let panel=`<div class="empty">${icon('ScanText',40)}<h3>메일을 분석해 보세요</h3><p>발주서와 대조한 결과가 여기에 표시됩니다.</p></div>`
+ if(result){
+ if(result.errors.length)panel=`<div class="alert"><h3>계산 보류</h3>${result.errors.map(t=>`<p>${t}</p>`).join('')}</div><p>협력사에 원문을 확인한 뒤 다시 분석하세요. 기존 발주는 그대로 유지됩니다.</p>`
+ else{
+ const r=result.order,a=impact(r)
+ panel=`<h3>${r.id}　${r.name} ${stat(a.status)}</h3><p>항목을 누르면 메일 원문에서 근거를 확인합니다.</p>
+ <div class="fields">${['발주번호','부품 코드','기존 납기','발주량','예정대로 입고','납기 지연','변경 납기'].map((t,i)=>btn(t+'<b>'+esc(result.fields[i].text)+'</b>','source'+i,'','field')).join('')}</div>
+ ${outcome(r)}${btn('변경안 적용 및 시뮬레이션','apply','Check','primary full')}`
+ }}
+ return heading('납기 변경 분석','규칙 기반 분석 · 가상 메일만 입력해 주세요.',selectOrder())+`<div class="split even"><section><h2>협력사 메일</h2>
+ <div class="chips">${['정상 예시','수량 오류','번호 누락','납기 미정'].map((x,i)=>btn(x,'sample'+i)).join('')}</div>
+ <textarea id="mail" maxlength="2600" aria-label="납기 변경 메일" spellcheck="false">${esc(input)}</textarea>
+ <p>지원 형식은 발주 1건, 기존 날짜, 총수량, 예정대로 납품할 수량, 지연 수량, 변경 날짜 순입니다. 예시의 숫자를 바꿔 보세요.</p>
+ ${btn('발주 대조 및 분석','analyze','ScanText','primary full')}
+ <div class="note">${icon('FileText')}<div><b>기존 발주서　${o.id}</b><p>${o.part}　${fmt(o.total)}개　${o.original} 전량 납품</p></div></div></section><section><h2>분석 결과</h2>${panel}</section></div>`
+}
+function outcome(o){
+ const a=impact(o)
+ return `<div class="compare">${[a.ok,a.late].map((items,k)=>`<div class="${k?'pink':''}"><small>1차 · ${k?'전량 검사 지연':'예정 시각 통과'}</small><strong>${fmt(items[0].gap)}개 부족</strong><small>${fmt(o.need)} − ${fmt(o.stock)} − ${fmt(items[0].incoming)}</small></div>`).join('')}</div>`
+}
+function deadlineNote(o){
+ const uncertain=o.mode==='미정'
+ return `<div class="alert">${icon('CalendarClock')}<div><b>${o.deadline<=now?'협상 마감 경과':uncertain&&o.deadline<o.check?'검사 결과보다 협상 마감이 빠릅니다':'납기 조정 마감 '+time(o.deadline)}</b><p>${uncertain?'투입 전 사용 가능 여부가 불확실합니다. 두 경우를 함께 공유하세요.':'선택한 조건은 시뮬레이션입니다.'} 추가 납품분도 투입 전 검사 통과가 필요합니다.</p><small>협상 마감 ${time(o.deadline)}　검사 예정 ${time(o.check)}</small></div></div>`
+}
+function inventory(){
+ const o=preview||order()
+ const controls=[['stock','잔여 재고 (개)'],['need','1차 필요량 (개)'],['next','2차 필요량 (개)'],['deadline','협상 마감'],['check','검사 완료 예정'],['start','1차 작업 시작'],['second','2차 작업 시작']]
+ return heading('생산·재고 시뮬레이션','가상 MES · 검사 시각이 투입 시각과 같으면 사용할 수 없는 것으로 계산합니다.',selectOrder())+
+ `<div class="split invert"><section><div class="row"><h2>${o.name}</h2><small>${o.part}</small></div><p>1/11 입고 예정 ${fmt(o.first)}개 · ${time(o.later)} 지연 ${fmt(o.total-o.first)}개</p>
+ <div class="chips">${['기본 조건','재고 충분','검사 지연','2차 부족'].map((t,i)=>btn(t,'case'+i)).join('')}</div>
+ <div id="conditions">${controls.map(([k,t],i)=>`<label>${t}<input data-k="${k}" type="${i<3?'number':'datetime-local'}" value="${o[k]}"></label>`).join('')}
+ <label>검사 시나리오<select data-k="mode">${['미정','정상','지연'].map(x=>`<option ${o.mode===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+ ${btn('조건 저장 및 재계산','commit','RefreshCw','primary full')}</section>
+ <section id="live">${live(o)}</section></div>`
+}
+function live(o){
+ const bad=issues(o)
+ if(bad.length)return '<p class="alert">'+bad.join(' ')+'</p>'
+ const a=impact(o)
+ return `<div class="row"><h2>작업별 부족량</h2>${stat(a.status)}</div>${outcome(o)}
+ <div class="scroll"><table><thead><tr><th>작업</th><th>필요량</th><th>누적 부족 예상</th></tr></thead><tbody>${a.ok.map((j,i)=>`<tr><td>${time(j.time)}</td><td>${fmt(j.demand)}개</td><td><b>${range(a,i)}</b></td></tr>`).join('')}</tbody></table></div>
+ <p>검사 미정은 두 경우를 모두 반영합니다. 정상은 예정 시각에 통과, 지연은 두 작업 이후 통과를 가정합니다. 앞 작업의 미충족 수량은 다음 작업에 이월합니다.</p>
+ ${deadlineNote(o)}<div class="row"><small>조건을 저장하면 대응안에 반영됩니다.</small>${go('대응안 확인','nav3')}</div>`
+}
+function recommend(o){
+ const a=impact(o),i=a.worst.findIndex(j=>j.gap)
+ if(i<0)return '현재 두 작업에 부족한 수량이 없습니다. 기존 납품 일정대로 진행해 주세요.'
+ const j=a.worst[i],target=Math.min(j.gap,o.total-o.first)
+ return `안녕하세요. ${o.id} (${o.part}) 납기 조정 문의입니다.\n${time(j.time)} 작업 기준 부족 예상량은 ${range(a,i)}입니다. 지연 물량 중 최대 ${fmt(target)}개의 우선 납품 가능 수량과 가장 빠른 도착 시간을 알려 주세요. 작업 전 입고 검사를 마칠 수 있도록 일정을 협의하고자 합니다.\n감사합니다.`
+}
+function response(){
+ const o=order(),a=impact(o)
+ return heading('대응 관리','검토 및 승인 결과는 이 브라우저에만 남습니다. 메일은 발송되지 않습니다.',selectOrder())+
+ `<div class="split even"><section><div class="row"><h2>구매팀 · 협력사 문의 초안</h2>${stat(o.state||'검토 대기')}</div><p>고정 문구와 계산값을 조합한 초안입니다.</p>
+ <textarea id="draft" maxlength="1800" aria-label="담당자 메일 초안">${esc(o.draft??recommend(o))}</textarea>
+ <div class="actions">${btn('보류','hold')+btn('초안 저장','draftSave')+btn('검토 승인','approve','Check','primary')}</div></section>
+ <section><h2>생산팀 · 작업 순서 검토</h2>${outcome(o)}<h3>1차 ${range(a)}　/　2차 누적 ${range(a,1)}</h3>
+ <p>${a.status==='정상'?'현재 두 작업 모두 진행할 수 있습니다.':'앞당긴 수량의 검사 완료가 어렵다면 다른 부품을 쓰는 작업을 먼저 진행할 수 있는지 확인하세요.'} 일정이 바뀌면 다시 계산하고 양 팀의 재검토가 필요합니다.</p>${deadlineNote(o)}${go('조건 변경','nav2')}</section></div>`
+}
+function historyPage(){
+ return heading('분석 이력','이 브라우저에서 수행한 최근 80건 · 기록 시각은 기기 시간 기준',btn('이력 다운로드','export','Download'))+
+ `<section>${db.logs.length?db.logs.map(r=>`<div class="log"><b>${esc(r.action)}</b><span>${esc(r.id)} · v${r.rev}</span><div>${esc(r.detail)}</div><small>${esc(r.when)}</small></div>`).join(''):`<div class="empty"><h3>아직 기록이 없습니다</h3>${go('첫 메일 분석하기','nav1')}</div>`}</section>`
+}
+
+
+function navigate(n){
+ page=n;result=null;preview=null;input=mail(order());render();window.scrollTo(0,0)
+}
+function update(o,action){
+ const before=impact(order()),after=impact(o)
+ const note=`1차 ${range(before)} → ${range(after)} · 2차 누적 ${range(after,1)} · 양 팀 재검토`
+ db.orders[sel]={...o,state:'검토 대기',draft:null,updated:true,rev:o.rev+1}
+ log(action,note)
+ toast('구매·생산팀 재검토 등록 · 1차 '+range(after))
+}
+function modal(reset){
+ $('#modal').innerHTML=`<div class="row"><h2>${reset?'시연 초기화':'3분 시연 안내'}</h2>${btn('닫기','close','X','plain')}</div>${reset?'<p>저장한 조건과 초안, 이력을 모두 지우고 가상 발주 5건으로 돌아갑니다.</p>'+btn('초기화 실행','confirm','','primary'):`<ol><li>납기 변경 분석에서 PO-1024 예시를 분석하세요. 추출 항목을 누르면 메일 근거가 선택됩니다.</li><li>변경안을 적용하고 검사 통과 시 500개, 지연 시 2,000개 부족을 비교하세요.</li><li>검사 지연 조건을 저장한 뒤 대응 관리에서 문의 초안을 검토하고 승인하세요.</li><li>분석 이력에서 변화를 확인하고, 메일 분석에서 수량 오류 예시로 계산 보류를 시연하세요.</li></ol><p>모든 회사와 데이터는 가상입니다. 로컬 규칙으로 처리하며 AI 모델·MES·메일 서버에 연결하지 않습니다. 시연 초기화는 화면 하단에 있습니다.</p>${btn('기본 발주 열기','tour','ArrowRight','primary')}`}`
+ $('#modal').showModal()
+}
+document.addEventListener('input',e=>{
+ const el=e.target
+ if(el.id==='mail'){
+  input=el.value
+  if(result){result=null;const pos=el.selectionStart;render();$('#mail').focus();$('#mail').setSelectionRange(pos,pos)}
+ }
+ if(el.dataset.k){
+  preview={...(preview||order()),[el.dataset.k]:el.type==='number'?el.valueAsNumber:el.value}
+  $('#live').innerHTML=live(preview)
+ }
+})
+document.addEventListener('change',e=>{if(e.target.id==='order'){sel=+e.target.value;navigate(page)}})
+document.addEventListener('click',e=>{
+ const act=e.target.closest('[data-act]')?.dataset.act
+ if(!act)return
+ const i=Number(act.slice(-1)),o=order()
+ if(act.startsWith('nav')){if(preview&&i===3)return toast('조건을 먼저 저장한 뒤 대응안을 확인하세요.');return navigate(i)}
+ if(act.startsWith('pick')){sel=i;return navigate(0)}
+ if(act.startsWith('mail')){sel=i;return navigate(1)}
+ if(act.startsWith('filter')){filter=['전체','위험','주의','정상'][i];render();$('#orders').scrollIntoView({block:'nearest'});return}
+ if(act.startsWith('sample')){
+  const m=mail(o)
+  input=[m,m.replace(fmt(o.total)+'개',fmt(o.total+100)+'개'),m.replace(o.id,''),m.replace(o.later,'미정')][i];result=null
+ }else if(act==='analyze'){
+  const r=extract(input)
+  result={...validate(r,db.orders),fields:r.fields}
+  if(result.order&&result.order.id!==o.id)result.errors=['선택한 발주번호와 다릅니다. 상단에서 발주를 확인하세요.']
+  if(result.order&&!result.errors.length)result.errors=issues(result.order)
+  log(result.errors.length?'계산 보류':'메일 검증',result.errors.join(' ')||'분할 수량 일치 · 지연 '+fmt(r.late)+'개')
+ }else if(act.startsWith('source')){
+  const f=result.fields[i];$('#mail').focus();$('#mail').setSelectionRange(f.at,f.at+f.text.length);return
+ }else if(act==='apply'&&result&&!result.errors.length){update(result.order,'변경안 반영');return navigate(2)}
+ else if(act.startsWith('case')){
+  const s=seed[sel]
+  preview={...s,first:o.first,later:o.later,rev:o.rev,...[{}, {stock:s.need+s.next},{mode:'지연'},{stock:s.need,mode:'지연'}][i]}
+ }else if(act==='commit'){
+  if(issues(preview||o).length)return toast('입력 조건을 확인하세요.')
+  update(preview||o,'조건 저장');preview=null
+ }else if(['approve','hold','draftSave'].includes(act)){
+  const draft=$('#draft').value.trim()
+  if(!draft)return toast('초안을 입력하세요.')
+  o.draft=draft;o.state={approve:'승인',hold:'보류',draftSave:'검토 대기'}[act]
+  log('대응 '+o.state,'1차 '+range(impact(o))+' · 외부 발송 없음')
+  toast('저장했습니다. 외부 발송 없음')
+ }else if(act==='export'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db.logs,null,2)],{type:'application/json'}));a.download='SupplyGuard-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return
+ }else if(act==='reset'||act==='help')return modal(act==='reset')
+ else if(act==='close')return $('#modal').close()
+ else if(act==='tour'||act==='confirm'){
+  $('#modal').close();sel=0;filter='전체'
+  if(act==='confirm'){db=blank();save();return navigate(0)}
+  return navigate(1)
+ }
+ render()
+})
+render()
+
+</script><!-- Lucide license
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--></body></html>

@@ -1,0 +1,217 @@
+const $=s=>document.querySelector(s)
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const icon=(key,w=19)=>`<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[key].map(([t,a])=>`<${t} ${Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')}/>`).join('')}</svg>`
+const tabs=['대시보드','납기 변경 분석','생산·재고','대응 관리','분석 이력']
+const tabIcons=['LayoutDashboard','ScanText','Boxes','ListChecks','History']
+const key='supplyguard.demo.v1'
+let db,local=true,page=0,sel=0,filter='전체',input='',result=null,preview=null
+const blank=()=>({orders:structuredClone(seed),logs:[]})
+try{db=JSON.parse(localStorage.getItem(key))||blank()}catch{db=blank();local=false}
+const order=()=>db.orders[sel]
+const stat=s=>`<span class="badge ${s}">${s}</span>`
+const time=t=>t.slice(5).replace('-','/').replace('T',' ')
+const btn=(txt,act,ic='',cl='')=>`<button class="${cl}" data-act="${act}">${ic?icon(ic,17):''}${txt}</button>`
+const go=(txt,act)=>btn(txt+icon('ArrowRight',16),act,'','plain red')
+const mark=`<svg width="34" height="38" viewBox="0 0 36 40" aria-hidden="true"><path fill="#dc2436" d="M18 1 34 7v12q0 11-16 20Q2 30 2 19V7Z"/><path d="M5 20h7l3-8 5 15 3-7h8" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>`
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(db))}catch{local=false}
+}
+function log(action,detail,o=order()){
+ db.logs.unshift({action,detail,id:o.id,when:new Date().toLocaleString('ko-KR'),rev:o.rev})
+ db.logs=db.logs.slice(0,80);save()
+}
+let timer
+function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3200)}
+function selectOrder(){
+ return `<select aria-label="발주 선택" id="order">${db.orders.map((o,i)=>`<option value="${i}" ${i===sel?'selected':''}>${o.id} · ${o.name}</option>`).join('')}</select>`
+}
+function heading(t,sub,actions=''){
+ return `<div class="heading"><div><h1>${t}</h1><p>${sub}</p></div><div class="actions">${actions}</div></div>`
+}
+function render(){
+ $('#app').innerHTML=`<header><div class="wrap bar"><button class="brand" data-act="nav0">${mark}SupplyGuard</button><nav>${tabs.map((t,i)=>btn(t,'nav'+i,tabIcons[i],i===page?'active':'')).join('')}</nav><div class="actions"><span class="demo">데모</span>${btn('시연 안내','help','CircleHelp','plain')}</div></div></header>
+ <main class="wrap">${local?'':'<p class="alert">이 브라우저에서는 새로고침 시 데이터가 사라질 수 있습니다.</p>'}${[home,analysis,inventory,response,historyPage][page]()}</main>
+ <footer class="wrap"><span>SupplyGuard &nbsp; / &nbsp; 가상 제조 데이터 · 규칙 기반 분석 · 외부 전송 없음</span>${btn('시연 초기화','reset','RotateCcw','plain')}</footer>`
+}
+function home(){
+ const list=db.orders.map(o=>impact(o).status)
+ const values=[list.length,...['위험','주의','정상'].map(s=>list.filter(x=>x===s).length)]
+ const o=order(),a=impact(o)
+ return heading('공급 현황','수액세트 조립 라인　 /　 2027년 1월 11일 월요일 09:00 기준',btn('납기 변경 분석','nav1','Plus','primary'))+
+ `<section class="kpis">${['전체 발주','생산 위험','주의 필요','공급 정상'].map((t,i)=>`<button data-act="filter${i}"><i class="tile t${i}">${icon(['Package','TriangleAlert','Clock','ShieldCheck'][i],23)}</i><div>${t}<strong>${values[i]}<small> 건</small></strong></div>${icon('ChevronRight',16)}</button>`).join('')}</section>
+ <div class="split"><section><div class="row"><h2>작업별 재고 전망</h2>${selectOrder()}</div>
+ ${chart(o,a)}<div class="footrow"><span>${stat(a.status)}　첫 작업 부족 예상 <b>${range(a)}</b></span>${go('조건 변경','nav2')}</div></section>
+ <section><div class="row"><h2>주요 일정</h2><small>${o.id}</small></div>${timeline(o)}${go('대응안 확인','nav3')}</section></div>
+ ${table()}`
+}
+function range(a,i=0){
+ const lo=a.risk[i].gap,hi=a.worst[i].gap
+ return fmt(lo)+(lo===hi?'':' ~ '+fmt(hi))+'개'
+}
+function timeline(o){
+ const items=[[o.deadline,'납기 조정 마감','협력사에 우선 납품 가능 여부 확인'],[o.check,'입고 검사 예정',fmt(o.first)+'개 · '+o.mode],[o.start,'1차 조립 시작',fmt(o.need)+'개 필요'],[o.second,'2차 조립 시작',fmt(o.next)+'개 필요']]
+ return `<div class="timeline">${items.sort((a,b)=>a[0].localeCompare(b[0])).map(([t,label,desc])=>`<div><b>${label}</b><time>${time(t)}</time><small>${desc}</small></div>`).join('')}</div>`
+}
+function chart(o,a){
+ const good=[o.stock,o.stock+o.first,...a.ok.map(j=>j.balance)]
+ const bad=[o.stock,o.stock,...a.late.map(j=>j.balance)]
+ // Show the opening scenario, then the inventory available at each work start.
+ good[1]=o.stock+a.ok[0].incoming
+ const step=Math.ceil(Math.max(1,...[...good,...bad].map(Math.abs))/200)*100
+ const y=n=>116-n/step*46,x=i=>80+i*164
+ const point=(n,i)=>x(i)+','+y(n)
+ const line=ns=>ns.map(point).join(' ')
+ return `<div class="legend"><span>${o.part} · 순재고 (개)</span><em>예정대로 통과</em><em class="delay">검사 지연</em></div><div class="chart"><svg viewBox="0 0 630 250" role="img" aria-label="순재고가 음수이면 부족량입니다"><defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#f04455" stop-opacity=".15"/><stop offset="1" stop-color="#f04455" stop-opacity="0"/></linearGradient></defs>
+ ${[-2,-1,0,1,2].map(i=>`<path d="M64 ${y(i*step)} H620" stroke="${i?'#e8ebef':'#9ba3b1'}" stroke-dasharray="${i?'3 3':'0'}"/><text x="55" y="${y(i*step)+4}" text-anchor="end">${fmt(i*step)}</text>`).join('')}
+ <polygon points="${line(bad)} 572,212 80,212" fill="url(#wash)"/>
+ ${[good,bad].map((ns,k)=>`<g stroke="${k?'#dd263b':'#334b68'}" fill="white"><polyline fill="none" stroke-width="3" stroke-linejoin="round" stroke-dasharray="${k?'7 5':'0'}" points="${line(ns)}"/>${ns.map((n,i)=>`<circle stroke-width="2.7" cx="${x(i)}" cy="${y(n)}" r="4.5"><title>${fmt(n)}개</title></circle>`).join('')}</g>`).join('')}
+ ${['현재','1차 투입 전','1차 작업 후','2차 작업 후'].map((s,i)=>`<text x="${x(i)}" y="239" text-anchor="middle">${s}</text>`).join('')}
+ </svg></div>`
+}
+function table(){
+ return `<section id="orders"><div class="row"><h2>발주별 생산 영향</h2><div class="switch">${['전체','위험','주의','정상'].map((s,i)=>btn(s,'filter'+i,'',filter===s?'on':'')).join('')}</div></div><div class="scroll"><table><thead><tr>${['발주번호','부품명','협력사','납기 변경','1차 부족 예상','상태','상세'].map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${db.orders.map((o,i)=>{
+ const a=impact(o)
+ if(filter!=='전체'&&a.status!==filter)return ''
+ return `<tr><td>${btn(o.id,'pick'+i,'','plain')}</td><td>${o.name} <small>${o.part}</small></td><td>${o.vendor}</td><td>01/11 → ${o.later.slice(5).replace('-','/')}</td><td>${range(a)}</td><td>${stat(a.status)}</td><td>${btn('분석','mail'+i,'ArrowUpRight','plain')}</td></tr>`
+ }).join('')||'<tr><td colspan="7">해당 상태의 발주가 없습니다.</td></tr>'}</tbody></table></div><small>상태는 두 작업을 모두 반영합니다. 순재고가 음수이면 해당 수량만큼 부족합니다.</small></section>`
+}
+
+
+function analysis(){
+ const o=order()
+
+ let panel=`<div class="empty">${icon('ScanText',40)}<h3>메일을 분석해 보세요</h3><p>발주서와 대조한 결과가 여기에 표시됩니다.</p></div>`
+ if(result){
+ if(result.errors.length)panel=`<div class="alert"><h3>계산 보류</h3>${result.errors.map(t=>`<p>${t}</p>`).join('')}</div><p>협력사에 원문을 확인한 뒤 다시 분석하세요. 기존 발주는 그대로 유지됩니다.</p>`
+ else{
+ const r=result.order,a=impact(r)
+ panel=`<h3>${r.id}　${r.name} ${stat(a.status)}</h3><p>항목을 누르면 메일 원문에서 근거를 확인합니다.</p>
+ <div class="fields">${['발주번호','부품 코드','기존 납기','발주량','예정대로 입고','납기 지연','변경 납기'].map((t,i)=>btn(t+'<b>'+esc(result.fields[i].text)+'</b>','source'+i,'','field')).join('')}</div>
+ ${outcome(r)}${btn('변경안 적용 및 시뮬레이션','apply','Check','primary full')}`
+ }}
+ return heading('납기 변경 분석','규칙 기반 분석 · 가상 메일만 입력해 주세요.',selectOrder())+`<div class="split even"><section><h2>협력사 메일</h2>
+ <div class="chips">${['정상 예시','수량 오류','번호 누락','납기 미정'].map((x,i)=>btn(x,'sample'+i)).join('')}</div>
+ <textarea id="mail" maxlength="2600" aria-label="납기 변경 메일" spellcheck="false">${esc(input)}</textarea>
+ <p>지원 형식은 발주 1건, 기존 날짜, 총수량, 예정대로 납품할 수량, 지연 수량, 변경 날짜 순입니다. 예시의 숫자를 바꿔 보세요.</p>
+ ${btn('발주 대조 및 분석','analyze','ScanText','primary full')}
+ <div class="note">${icon('FileText')}<div><b>기존 발주서　${o.id}</b><p>${o.part}　${fmt(o.total)}개　${o.original} 전량 납품</p></div></div></section><section><h2>분석 결과</h2>${panel}</section></div>`
+}
+function outcome(o){
+ const a=impact(o)
+ return `<div class="compare">${[a.ok,a.late].map((items,k)=>`<div class="${k?'pink':''}"><small>1차 · ${k?'전량 검사 지연':'예정 시각 통과'}</small><strong>${fmt(items[0].gap)}개 부족</strong><small>${fmt(o.need)} − ${fmt(o.stock)} − ${fmt(items[0].incoming)}</small></div>`).join('')}</div>`
+}
+function deadlineNote(o){
+ const uncertain=o.mode==='미정'
+ return `<div class="alert">${icon('CalendarClock')}<div><b>${o.deadline<=now?'협상 마감 경과':uncertain&&o.deadline<o.check?'검사 결과보다 협상 마감이 빠릅니다':'납기 조정 마감 '+time(o.deadline)}</b><p>${uncertain?'투입 전 사용 가능 여부가 불확실합니다. 두 경우를 함께 공유하세요.':'선택한 조건은 시뮬레이션입니다.'} 추가 납품분도 투입 전 검사 통과가 필요합니다.</p><small>협상 마감 ${time(o.deadline)}　검사 예정 ${time(o.check)}</small></div></div>`
+}
+function inventory(){
+ const o=preview||order()
+ const controls=[['stock','잔여 재고 (개)'],['need','1차 필요량 (개)'],['next','2차 필요량 (개)'],['deadline','협상 마감'],['check','검사 완료 예정'],['start','1차 작업 시작'],['second','2차 작업 시작']]
+ return heading('생산·재고 시뮬레이션','가상 MES · 검사 시각이 투입 시각과 같으면 사용할 수 없는 것으로 계산합니다.',selectOrder())+
+ `<div class="split invert"><section><div class="row"><h2>${o.name}</h2><small>${o.part}</small></div><p>1/11 입고 예정 ${fmt(o.first)}개 · ${time(o.later)} 지연 ${fmt(o.total-o.first)}개</p>
+ <div class="chips">${['기본 조건','재고 충분','검사 지연','2차 부족'].map((t,i)=>btn(t,'case'+i)).join('')}</div>
+ <div id="conditions">${controls.map(([k,t],i)=>`<label>${t}<input data-k="${k}" type="${i<3?'number':'datetime-local'}" value="${o[k]}"></label>`).join('')}
+ <label>검사 시나리오<select data-k="mode">${['미정','정상','지연'].map(x=>`<option ${o.mode===x?'selected':''}>${x}</option>`).join('')}</select></label></div>
+ ${btn('조건 저장 및 재계산','commit','RefreshCw','primary full')}</section>
+ <section id="live">${live(o)}</section></div>`
+}
+function live(o){
+ const bad=issues(o)
+ if(bad.length)return '<p class="alert">'+bad.join(' ')+'</p>'
+ const a=impact(o)
+ return `<div class="row"><h2>작업별 부족량</h2>${stat(a.status)}</div>${outcome(o)}
+ <div class="scroll"><table><thead><tr><th>작업</th><th>필요량</th><th>누적 부족 예상</th></tr></thead><tbody>${a.ok.map((j,i)=>`<tr><td>${time(j.time)}</td><td>${fmt(j.demand)}개</td><td><b>${range(a,i)}</b></td></tr>`).join('')}</tbody></table></div>
+ <p>검사 미정은 두 경우를 모두 반영합니다. 정상은 예정 시각에 통과, 지연은 두 작업 이후 통과를 가정합니다. 앞 작업의 미충족 수량은 다음 작업에 이월합니다.</p>
+ ${deadlineNote(o)}<div class="row"><small>조건을 저장하면 대응안에 반영됩니다.</small>${go('대응안 확인','nav3')}</div>`
+}
+function recommend(o){
+ const a=impact(o),i=a.worst.findIndex(j=>j.gap)
+ if(i<0)return '현재 두 작업에 부족한 수량이 없습니다. 기존 납품 일정대로 진행해 주세요.'
+ const j=a.worst[i],target=Math.min(j.gap,o.total-o.first)
+ return `안녕하세요. ${o.id} (${o.part}) 납기 조정 문의입니다.\n${time(j.time)} 작업 기준 부족 예상량은 ${range(a,i)}입니다. 지연 물량 중 최대 ${fmt(target)}개의 우선 납품 가능 수량과 가장 빠른 도착 시간을 알려 주세요. 작업 전 입고 검사를 마칠 수 있도록 일정을 협의하고자 합니다.\n감사합니다.`
+}
+function response(){
+ const o=order(),a=impact(o)
+ return heading('대응 관리','검토 및 승인 결과는 이 브라우저에만 남습니다. 메일은 발송되지 않습니다.',selectOrder())+
+ `<div class="split even"><section><div class="row"><h2>구매팀 · 협력사 문의 초안</h2>${stat(o.state||'검토 대기')}</div><p>고정 문구와 계산값을 조합한 초안입니다.</p>
+ <textarea id="draft" maxlength="1800" aria-label="담당자 메일 초안">${esc(o.draft??recommend(o))}</textarea>
+ <div class="actions">${btn('보류','hold')+btn('초안 저장','draftSave')+btn('검토 승인','approve','Check','primary')}</div></section>
+ <section><h2>생산팀 · 작업 순서 검토</h2>${outcome(o)}<h3>1차 ${range(a)}　/　2차 누적 ${range(a,1)}</h3>
+ <p>${a.status==='정상'?'현재 두 작업 모두 진행할 수 있습니다.':'앞당긴 수량의 검사 완료가 어렵다면 다른 부품을 쓰는 작업을 먼저 진행할 수 있는지 확인하세요.'} 일정이 바뀌면 다시 계산하고 양 팀의 재검토가 필요합니다.</p>${deadlineNote(o)}${go('조건 변경','nav2')}</section></div>`
+}
+function historyPage(){
+ return heading('분석 이력','이 브라우저에서 수행한 최근 80건 · 기록 시각은 기기 시간 기준',btn('이력 다운로드','export','Download'))+
+ `<section>${db.logs.length?db.logs.map(r=>`<div class="log"><b>${esc(r.action)}</b><span>${esc(r.id)} · v${r.rev}</span><div>${esc(r.detail)}</div><small>${esc(r.when)}</small></div>`).join(''):`<div class="empty"><h3>아직 기록이 없습니다</h3>${go('첫 메일 분석하기','nav1')}</div>`}</section>`
+}
+
+
+function navigate(n){
+ page=n;result=null;preview=null;input=mail(order());render();window.scrollTo(0,0)
+}
+function update(o,action){
+ const before=impact(order()),after=impact(o)
+ const note=`1차 ${range(before)} → ${range(after)} · 2차 누적 ${range(after,1)} · 양 팀 재검토`
+ db.orders[sel]={...o,state:'검토 대기',draft:null,updated:true,rev:o.rev+1}
+ log(action,note)
+ toast('구매·생산팀 재검토 등록 · 1차 '+range(after))
+}
+function modal(reset){
+ $('#modal').innerHTML=`<div class="row"><h2>${reset?'시연 초기화':'3분 시연 안내'}</h2>${btn('닫기','close','X','plain')}</div>${reset?'<p>저장한 조건과 초안, 이력을 모두 지우고 가상 발주 5건으로 돌아갑니다.</p>'+btn('초기화 실행','confirm','','primary'):`<ol><li>납기 변경 분석에서 PO-1024 예시를 분석하세요. 추출 항목을 누르면 메일 근거가 선택됩니다.</li><li>변경안을 적용하고 검사 통과 시 500개, 지연 시 2,000개 부족을 비교하세요.</li><li>검사 지연 조건을 저장한 뒤 대응 관리에서 문의 초안을 검토하고 승인하세요.</li><li>분석 이력에서 변화를 확인하고, 메일 분석에서 수량 오류 예시로 계산 보류를 시연하세요.</li></ol><p>모든 회사와 데이터는 가상입니다. 로컬 규칙으로 처리하며 AI 모델·MES·메일 서버에 연결하지 않습니다. 시연 초기화는 화면 하단에 있습니다.</p>${btn('기본 발주 열기','tour','ArrowRight','primary')}`}`
+ $('#modal').showModal()
+}
+document.addEventListener('input',e=>{
+ const el=e.target
+ if(el.id==='mail'){
+  input=el.value
+  if(result){result=null;const pos=el.selectionStart;render();$('#mail').focus();$('#mail').setSelectionRange(pos,pos)}
+ }
+ if(el.dataset.k){
+  preview={...(preview||order()),[el.dataset.k]:el.type==='number'?el.valueAsNumber:el.value}
+  $('#live').innerHTML=live(preview)
+ }
+})
+document.addEventListener('change',e=>{if(e.target.id==='order'){sel=+e.target.value;navigate(page)}})
+document.addEventListener('click',e=>{
+ const act=e.target.closest('[data-act]')?.dataset.act
+ if(!act)return
+ const i=Number(act.slice(-1)),o=order()
+ if(act.startsWith('nav')){if(preview&&i===3)return toast('조건을 먼저 저장한 뒤 대응안을 확인하세요.');return navigate(i)}
+ if(act.startsWith('pick')){sel=i;return navigate(0)}
+ if(act.startsWith('mail')){sel=i;return navigate(1)}
+ if(act.startsWith('filter')){filter=['전체','위험','주의','정상'][i];render();$('#orders').scrollIntoView({block:'nearest'});return}
+ if(act.startsWith('sample')){
+  const m=mail(o)
+  input=[m,m.replace(fmt(o.total)+'개',fmt(o.total+100)+'개'),m.replace(o.id,''),m.replace(o.later,'미정')][i];result=null
+ }else if(act==='analyze'){
+  const r=extract(input)
+  result={...validate(r,db.orders),fields:r.fields}
+  if(result.order&&result.order.id!==o.id)result.errors=['선택한 발주번호와 다릅니다. 상단에서 발주를 확인하세요.']
+  if(result.order&&!result.errors.length)result.errors=issues(result.order)
+  log(result.errors.length?'계산 보류':'메일 검증',result.errors.join(' ')||'분할 수량 일치 · 지연 '+fmt(r.late)+'개')
+ }else if(act.startsWith('source')){
+  const f=result.fields[i];$('#mail').focus();$('#mail').setSelectionRange(f.at,f.at+f.text.length);return
+ }else if(act==='apply'&&result&&!result.errors.length){update(result.order,'변경안 반영');return navigate(2)}
+ else if(act.startsWith('case')){
+  const s=seed[sel]
+  preview={...s,first:o.first,later:o.later,rev:o.rev,...[{}, {stock:s.need+s.next},{mode:'지연'},{stock:s.need,mode:'지연'}][i]}
+ }else if(act==='commit'){
+  if(issues(preview||o).length)return toast('입력 조건을 확인하세요.')
+  update(preview||o,'조건 저장');preview=null
+ }else if(['approve','hold','draftSave'].includes(act)){
+  const draft=$('#draft').value.trim()
+  if(!draft)return toast('초안을 입력하세요.')
+  o.draft=draft;o.state={approve:'승인',hold:'보류',draftSave:'검토 대기'}[act]
+  log('대응 '+o.state,'1차 '+range(impact(o))+' · 외부 발송 없음')
+  toast('저장했습니다. 외부 발송 없음')
+ }else if(act==='export'){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db.logs,null,2)],{type:'application/json'}));a.download='SupplyGuard-history.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return
+ }else if(act==='reset'||act==='help')return modal(act==='reset')
+ else if(act==='close')return $('#modal').close()
+ else if(act==='tour'||act==='confirm'){
+  $('#modal').close();sel=0;filter='전체'
+  if(act==='confirm'){db=blank();save();return navigate(0)}
+  return navigate(1)
+ }
+ render()
+})
+render()
