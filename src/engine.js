@@ -29,17 +29,22 @@ function extract(text){
  if(dates.length!==2)errors.push('기존 납기와 변경 납기를 날짜로 입력하세요.')
  if(nums.length!==3||nums.some(n=>!/^(?:\d+|\d{1,3}(?:,\d{3})+)\s*개$/.test(n.text)))errors.push('총수량, 예정 수량, 지연 수량을 순서대로 개 단위로 적어 주세요.')
  if(/불확실|미정|취소|보류|예상|잠정|불가|다음\s*주|내일|모레|협의|[+-]\s*\d+개|\d[.]\d+개/.test(text))errors.push('미확정 표현 또는 지원하지 않는 수량입니다. 협력사에 확인하세요.')
- if(errors.length)return {errors}
- const [total,first,late]=nums.map(n=>Number(n.text.replace(/\D/g,'')))
+ const amount=n=>{
+  const v=n.text.replace(/\s*개$/,'')
+  return /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(v)?Number(v.replaceAll(',','')):v
+ }
+ const [total,first,late]=nums.length===3?nums.map(amount):[]
  const date=(v,y)=>{
+  if(!v)return ''
   let a=v.text.match(/\d+/g); if(a.length===2)a.unshift(y)
   let d=a.map(x=>x.padStart(2,'0')).join('-')
   return !isNaN(Date.parse(d))&&new Date(d).toISOString().startsWith(d)?d:''
  }
- const original=date(dates[0],''),later=date(dates[1],original.slice(0,4))
+ const original=date(dates[0],''),later=dates.length===2?date(dates[1],original.slice(0,4)):''
  if(!original||!later||later<=original)errors.push('기존 날짜는 연도까지, 변경 날짜는 기존 납기 이후로 입력하세요.')
- if(!(dates[0].at<nums[0].at&&nums[2].at<dates[1].at&&/예정대로|정상|기존대로/.test(text.slice(nums[1].at,nums[2].at))))errors.push('분할 납품 순서가 불분명합니다. 예시의 날짜·수량 순서를 확인하세요.')
- return {errors,fields,id:ids[0].text.toUpperCase(),part:codes[0].text.toUpperCase(),total,first,late,original,later}
+ if(!errors.length&&!(dates[0].at<nums[0].at&&nums[2].at<dates[1].at&&/예정대로|정상|기존대로/.test(text.slice(nums[1].at,nums[2].at))))errors.push('분할 납품 순서가 불분명합니다. 예시의 날짜·수량 순서를 확인하세요.')
+ const candidates={id:ids[0],part:codes[0],original:dates[0],total:nums[0],first:nums[1],late:nums[2],later:dates[1]}
+ return {errors,fields,candidates,id:ids.length===1?ids[0].text.toUpperCase():'',part:codes.length===1?codes[0].text.toUpperCase():'',total,first,late,original,later}
 }
 function validate(result,orders){
  const r=result,errors=[...r.errors]

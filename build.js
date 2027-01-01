@@ -7,7 +7,7 @@ const html=`<!DOCTYPE html><html lang="ko"><head>
 <style>${read('src/style.css')}</style></head>
 <body><div id="app"></div><dialog id="modal"></dialog><div role="status" id="toast" hidden></div>
 <script>'use strict';
-${['icons','engine','app'].map(n=>read('src/'+n+'.js')).join('\n;\n')}
+${['icons','engine','review','app'].map(n=>read('src/'+n+'.js')).join('\n;\n')}
 </script><!-- Lucide license
 ${read('LICENSE-icons.txt')}
 --></body></html>`
